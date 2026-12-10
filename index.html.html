@@ -1,0 +1,2457 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>戦国・幕末 史跡旅プランナー Ver.2.9-dev</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', 'Inter', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    /* キッズモード時のルビ表示調整 */
+    ruby {
+      ruby-align: center;
+    }
+    ruby rt {
+      font-size: 0.62em;
+      font-weight: 600;
+      color: #0284c7;
+      letter-spacing: 0.01em;
+    }
+    .kids-active .description-body {
+      line-height: 2.25;
+    }
+
+    /* カスタムスクロールバー */
+    .clean-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .clean-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .clean-scroll::-webkit-scrollbar-thumb {
+      background: #bae6fd;
+      border-radius: 9999px;
+    }
+    .clean-scroll::-webkit-scrollbar-thumb:hover {
+      background: #7dd3fc;
+    }
+
+    /* コンパクト1行バー用カスタムselect矢印 */
+    .compact-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%230284c7' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.5rem center;
+      background-size: 12px 12px;
+      padding-right: 1.55rem;
+    }
+
+    /* Leaflet マップコンテナ */
+    #spot-map {
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      background: #e0f2fe;
+    }
+
+    .custom-pin-wrapper {
+      background: transparent;
+      border: none;
+    }
+
+    /* 標準ピン（種別ごとの固有色を常に維持） */
+    .spot-pin {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffffff;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    /* ルート登録済みピン（絞り込み・選択状態に関わらず常にオレンジ＋番号） */
+    .spot-pin.is-routed {
+      width: 34px;
+      height: 34px;
+      font-size: 13px;
+      font-weight: 800;
+      background-color: #f97316 !important;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.35), 0 4px 12px rgba(15, 23, 42, 0.35);
+    }
+
+    /* 外枠パルス強調（元のピン色・番号を上書きしない） */
+    @keyframes pinHaloBlue {
+      0% {
+        box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.85), 0 4px 12px rgba(15, 23, 42, 0.35);
+      }
+      70% {
+        box-shadow: 0 0 0 15px rgba(2, 132, 199, 0), 0 4px 12px rgba(15, 23, 42, 0.35);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(2, 132, 199, 0), 0 4px 12px rgba(15, 23, 42, 0.35);
+      }
+    }
+
+    @keyframes pinHaloOrange {
+      0% {
+        box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.9), 0 4px 12px rgba(15, 23, 42, 0.4);
+      }
+      70% {
+        box-shadow: 0 0 0 16px rgba(249, 115, 22, 0), 0 4px 12px rgba(15, 23, 42, 0.4);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(249, 115, 22, 0), 0 4px 12px rgba(15, 23, 42, 0.4);
+      }
+    }
+
+    .spot-pin.is-highlighted {
+      transform: scale(1.28);
+      animation: pinHaloBlue 1.25s infinite;
+    }
+
+    .spot-pin.is-routed.is-highlighted {
+      transform: scale(1.26);
+      background-color: #f97316 !important;
+      animation: pinHaloOrange 1.25s infinite;
+    }
+
+    /* ツールチップ（ピン名称） */
+    .spot-name-tooltip {
+      background: #0369a1 !important;
+      color: #ffffff !important;
+      border: 2px solid #ffffff !important;
+      border-radius: 9999px !important;
+      padding: 3px 10px !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      box-shadow: 0 4px 12px rgba(3, 105, 161, 0.35) !important;
+      white-space: nowrap;
+    }
+    .spot-name-tooltip::before {
+      border-top-color: #0369a1 !important;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden bg-slate-50 text-slate-900 select-none sm:select-auto">
+
+  <!-- 1. 上部ヘッダー＆検索一体型アコーディオンフィルタ -->
+  <header class="shrink-0 bg-white border-b border-sky-100 shadow-2xs z-30">
+    <div class="max-w-[1680px] mx-auto px-3 sm:px-5 py-2 space-y-1.5">
+      <!-- 上段：タイトル・Ver.2.8バッジ・件数・キッズモード・マイマップCSV出力・リセット -->
+      <div class="flex flex-wrap items-center justify-between gap-1.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-8 h-8 shrink-0 rounded-xl bg-sky-600 text-white flex items-center justify-center shadow-xs">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 20h16"></path>
+              <path d="M6 20l1.5-7h9L18 20"></path>
+              <path d="M8.5 13V8h7v5"></path>
+              <path d="M7 8h10l-1.5-2.5h-7L7 8z"></path>
+              <path d="M10 5.5V3h4v2.5"></path>
+            </svg>
+          </div>
+          <div class="flex items-center gap-2 min-w-0">
+            <h1 id="app-title" class="text-sm sm:text-base font-bold text-slate-900 truncate">
+              戦国・幕末 史跡旅プランナー
+            </h1>
+            <span class="shrink-0 text-[11px] font-bold bg-sky-50 text-sky-800 border border-sky-200 px-2 py-0.5 rounded-full">
+              Ver.2.8
+            </span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="hidden md:inline-flex items-center gap-1 text-xs bg-sky-50 text-sky-900 border border-sky-200 px-2.5 py-1 rounded-full font-medium">
+            表示 <strong id="filtered-count" class="text-sky-700 font-bold">0</strong> / <span id="total-count">0</span>件
+          </span>
+
+          <!-- キッズモード切替（ラインアート調SVG子どもアイコン） -->
+          <button id="kids-mode-btn" type="button" title="キッズモード（ふりがな切替）" aria-label="キッズモード（ふりがな切替）"
+            class="relative inline-flex items-center justify-center w-9 h-8 rounded-xl bg-white hover:bg-sky-50 text-sky-800 border border-sky-200 hover:border-sky-400 transition cursor-pointer">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="13" r="7"></circle>
+              <path d="M9 6.5c1-1.5 5-1.5 6 0"></path>
+              <path d="M12 3v3"></path>
+              <circle cx="9.5" cy="12.5" r="0.6" fill="currentColor"></circle>
+              <circle cx="14.5" cy="12.5" r="0.6" fill="currentColor"></circle>
+              <path d="M9.8 15.5c1.2 1.1 3.2 1.1 4.4 0"></path>
+            </svg>
+            <span id="kids-active-dot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-sky-600 ring-2 ring-white"></span>
+          </button>
+
+          <!-- Googleマイマップ用CSV出力ボタン（行きたい候補ルートのみ出力） -->
+          <button id="export-csv-btn" type="button" title="行きたい候補ルートをGoogleマイマップ用CSVで出力"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-sky-50 text-sky-800 border border-sky-200 hover:border-sky-400 text-[11px] sm:text-xs font-bold transition cursor-pointer">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>マイマップCSV</span>
+          </button>
+
+          <!-- 有料データ読込ボタン（購入したJSONファイルを取り込む） -->
+          <button id="import-data-btn" type="button" title="購入した有料データ（JSONファイル）を取り込む"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-sky-50 text-sky-800 border border-sky-200 hover:border-sky-400 text-[11px] sm:text-xs font-bold transition cursor-pointer">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>データ読込</span>
+          </button>
+          <input id="import-data-input" type="file" accept=".json,application/json" class="hidden">
+
+          <!-- 条件リセットボタン -->
+          <button id="reset-btn" type="button"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 text-slate-700 hover:text-sky-900 text-[11px] sm:text-xs font-bold transition cursor-pointer">
+            <span>リセット</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 検索枠（常時表示）＋ 検索枠内アコーディオン開閉ボタン -->
+      <div class="flex items-center gap-1.5">
+        <div class="relative flex-1 min-w-0 flex items-center rounded-xl border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-sky-500 focus-within:border-sky-400 transition">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ml-3 shrink-0 text-slate-400">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <label for="search-input" class="sr-only">史跡名・人物・ふりがな検索</label>
+          <input id="search-input" type="text" placeholder="史跡名・人物・ふりがな検索..."
+            class="w-full bg-transparent px-2.5 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none min-w-0">
+
+          <!-- 検索文字クリア -->
+          <button id="clear-search-btn" type="button" title="検索文字を消す"
+            class="hidden px-1.5 py-1 text-slate-400 hover:text-slate-700 text-xs font-bold cursor-pointer">
+            ✕
+          </button>
+
+          <!-- 検索枠内に組み込んだアコーディオン開閉トグル -->
+          <button id="accordion-toggle-btn" type="button" aria-expanded="false" aria-controls="filter-accordion-panel"
+            title="詳細フィルタ（地方・都道府県・時代・種別・人物）を開閉"
+            class="shrink-0 mr-1 my-0.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200/80 text-[11px] font-bold transition cursor-pointer">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="text-sky-700">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+            </svg>
+            <span>絞り込み</span>
+            <span id="filter-badge-count" class="hidden px-1.5 py-0.2 rounded-full bg-sky-600 text-white text-[10px] font-bold">0</span>
+            <span id="accordion-arrow" class="text-[10px] text-sky-700">▼</span>
+          </button>
+        </div>
+
+        <span class="md:hidden shrink-0 text-[11px] font-bold bg-sky-50 text-sky-800 border border-sky-200 px-2 py-1.5 rounded-xl">
+          <span id="mobile-filtered-count">0</span>件
+        </span>
+      </div>
+
+      <!-- 折りたたみパネル（周辺基準・5km/20kmを削除し、純粋な属性フィルタのみに整理） -->
+      <div id="filter-accordion-panel" class="hidden pt-1 pb-0.5 space-y-1.5 border-t border-sky-50">
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-10 gap-1.5 items-center">
+          <!-- 地方 -->
+          <div class="md:col-span-2">
+            <label for="region-select" class="sr-only">地方</label>
+            <select id="region-select" class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer">
+              <option value="ALL">地方：すべて</option>
+            </select>
+          </div>
+
+          <!-- 都道府県 -->
+          <div class="md:col-span-2">
+            <label for="pref-select" class="sr-only">都道府県</label>
+            <select id="pref-select" class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer">
+              <option value="ALL">都道府県：すべて</option>
+            </select>
+          </div>
+
+          <!-- 時代区分 -->
+          <div class="md:col-span-2">
+            <label for="era-select" class="sr-only">時代区分</label>
+            <select id="era-select" class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer">
+              <option value="ALL">時代：すべて</option>
+              <option value="戦国">戦国</option>
+              <option value="安土桃山">安土桃山</option>
+              <option value="江戸初期">江戸初期</option>
+              <option value="幕末・維新">幕末・維新</option>
+            </select>
+          </div>
+
+          <!-- 種別 -->
+          <div class="md:col-span-2">
+            <label for="category-select" class="sr-only">種別</label>
+            <select id="category-select" class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer">
+              <option value="ALL">種別：すべて</option>
+              <option value="城郭">城郭</option>
+              <option value="合戦場">合戦場</option>
+              <option value="寺社">寺社</option>
+              <option value="史跡・人物">史跡・人物</option>
+            </select>
+          </div>
+
+          <!-- 人物 -->
+          <div class="col-span-2 sm:col-span-2 md:col-span-2">
+            <label for="figure-select" class="sr-only">人物</label>
+            <select id="figure-select" class="w-full rounded-xl border border-sky-200 bg-sky-50/60 hover:bg-sky-50 px-2.5 py-1.5 text-xs font-bold text-sky-900 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer">
+              <option value="ALL">人物：すべて</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- フィルタ要約＆クリア行 -->
+        <div class="flex items-center justify-between gap-2 text-[11px] text-slate-600 px-0.5">
+          <span id="accordion-status-summary" class="truncate font-medium text-sky-800">条件：すべて表示中</span>
+          <button id="accordion-clear-btn" type="button"
+            class="shrink-0 text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">
+            絞り込みをクリア
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. モバイル専用タブ切替バー（768px以下のみ表示：カード部と地図部を排他切替） -->
+  <div id="mobile-tab-bar" class="md:hidden shrink-0 bg-white border-b border-sky-100 px-3 py-1.5 flex items-center gap-2 z-20">
+    <button id="tab-list-btn" type="button"
+      class="flex-1 py-1.5 rounded-xl text-xs font-bold bg-sky-600 text-white shadow-2xs transition cursor-pointer flex items-center justify-center gap-1.5">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="8" y1="6" x2="21" y2="6"></line>
+        <line x1="8" y1="12" x2="21" y2="12"></line>
+        <line x1="8" y1="18" x2="21" y2="18"></line>
+        <line x1="3" y1="6" x2="3.01" y2="6"></line>
+        <line x1="3" y1="12" x2="3.01" y2="12"></line>
+        <line x1="3" y1="18" x2="3.01" y2="18"></line>
+      </svg>
+      <span>一覧 (<span id="mobile-tab-count">0</span>件)</span>
+    </button>
+    <button id="tab-map-btn" type="button"
+      class="flex-1 py-1.5 rounded-xl text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200 transition cursor-pointer flex items-center justify-center gap-1.5">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+        <line x1="8" y1="2" x2="8" y2="18"></line>
+        <line x1="16" y1="6" x2="16" y2="22"></line>
+      </svg>
+      <span>地図</span>
+    </button>
+  </div>
+
+  <!-- 3. メインワークスペース（PC: 40%左リスト / 60%右固定地図 ｜ スマホ: タブ切替で各ペイン100%表示） -->
+  <main class="flex-1 min-h-0 flex flex-col md:flex-row max-w-[1680px] w-full mx-auto overflow-hidden">
+
+    <!-- 左ペイン（PC 40% / スマホ「一覧」タブ選択時のみ全高表示） -->
+    <section id="left-panel" aria-label="史跡一覧"
+      class="w-full md:w-[40%] flex-1 md:flex-none md:h-full overflow-y-auto clean-scroll p-3 sm:p-4 space-y-2.5 bg-slate-50 md:border-r border-sky-100">
+
+      <!-- アクティブモードバナー -->
+      <div id="mode-banner" class="hidden"></div>
+
+      <!-- 一覧ガイド行 -->
+      <div class="flex items-center justify-between text-[11px] text-slate-500 px-1">
+        <span id="list-guide-text">カードをクリックで詳細表示・周辺検索・関連ホッピング</span>
+        <span id="active-filter-label" class="font-semibold text-sky-700 truncate max-w-[180px]"></span>
+      </div>
+
+      <!-- カードコンテナ -->
+      <div id="spot-list" class="space-y-2.5 pb-6"></div>
+    </section>
+
+    <!-- 右ペイン（PC 60% / スマホ「地図」タブ選択時のみ全高表示） -->
+    <section id="right-panel" aria-label="地図と候補ルート"
+      class="hidden md:flex w-full md:w-[60%] flex-1 md:flex-none md:h-full flex-col bg-white overflow-hidden">
+
+      <!-- 地図専用トップコントロールバー（案A：セレクト2つ＋全体表示ボタンを1行約38pxにスリム統合） -->
+      <div class="shrink-0 h-[38px] bg-white border-b border-sky-100 px-2.5 sm:px-3 flex items-center justify-between gap-1.5 flex-nowrap z-20">
+        <div class="flex items-center gap-1.5 min-w-0 flex-1">
+          <!-- 1) ルート・ピン表示モード セレクト -->
+          <label for="map-mode-select" class="sr-only">表示モード</label>
+          <select id="map-mode-select"
+            class="compact-select h-[28px] min-w-0 flex-1 sm:flex-none sm:w-auto rounded-lg border border-orange-300 bg-orange-50/70 text-orange-900 pl-2 text-[11px] font-bold focus:outline-none focus:ring-2 focus:ring-orange-400 cursor-pointer truncate">
+            <option value="all">全ピン＋ルート</option>
+            <option value="only">行きたい場所のみ</option>
+            <option value="hide">ルート非表示</option>
+          </select>
+
+          <!-- 2) 地図タイル種類 セレクト -->
+          <label for="map-tile-select" class="sr-only">地図の種類</label>
+          <select id="map-tile-select"
+            class="compact-select h-[28px] min-w-0 flex-1 sm:flex-none sm:w-auto rounded-lg border border-sky-200 bg-sky-50/70 text-sky-950 pl-2 text-[11px] font-bold focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer truncate">
+            <option value="std">標準地図</option>
+            <option value="pale">淡色地図</option>
+            <option value="photo">航空写真</option>
+          </select>
+        </div>
+
+        <!-- 3) ワンタップ全体表示ボタン -->
+        <button id="fit-pins-btn" type="button" title="表示中のピン全体が収まるように地図を調整"
+          class="shrink-0 h-[28px] px-2.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold shadow-2xs transition cursor-pointer inline-flex items-center gap-1">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+          <span>全体表示</span>
+        </button>
+      </div>
+
+      <!-- 地図領域 -->
+      <div class="relative flex-1 min-h-0">
+        <div id="spot-map"></div>
+        <div id="map-offline-fallback" class="hidden absolute inset-0 bg-sky-50 flex-col items-center justify-center p-6 text-center z-[350]">
+          <p class="text-sm font-bold text-sky-950">地図タイルを読み込めませんでした</p>
+          <p class="text-xs text-slate-600 mt-1">ネットワーク接続を確認するか、一覧から史跡の詳細・ルート編集をご利用ください。</p>
+        </div>
+
+        <!-- 地図左下凡例 -->
+        <div class="hidden sm:flex absolute bottom-3 left-3 z-[400] bg-white/95 backdrop-blur-xs px-3 py-1.5 rounded-xl border border-sky-100 shadow-sm flex-wrap items-center gap-2.5 text-[11px] text-slate-700">
+          <span class="inline-flex items-center gap-1 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-[#e11d48] inline-block"></span>城郭</span>
+          <span class="inline-flex items-center gap-1 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b] inline-block"></span>合戦場</span>
+          <span class="inline-flex items-center gap-1 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-[#10b981] inline-block"></span>寺社</span>
+          <span class="inline-flex items-center gap-1 font-medium"><span class="w-2.5 h-2.5 rounded-full bg-[#6366f1] inline-block"></span>史跡・人物</span>
+          <span class="inline-flex items-center gap-1 font-bold text-orange-600"><span class="w-3.5 h-3.5 rounded-full bg-[#f97316] text-white text-[9px] inline-flex items-center justify-center">1</span>候補ルート</span>
+        </div>
+      </div>
+
+      <!-- 下部固定トレイ：行きたい候補ルート -->
+      <div class="shrink-0 bg-white border-t border-sky-200 px-3 py-2 shadow-[0_-4px_12px_rgba(14,165,233,0.06)] z-20">
+        <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
+          <div class="flex items-center gap-2">
+            <span id="tray-title-label" class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
+              <span>行きたい候補ルート</span>
+            </span>
+            <span id="tray-count-badge" class="text-[11px] font-bold bg-orange-100 text-orange-800 px-2 py-0.5 rounded-full">0件</span>
+            <span id="tray-distance-badge" class="hidden sm:inline-block text-[11px] font-semibold text-slate-500"></span>
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="tray-clear-btn" type="button" title="候補ルートをすべてクリア"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 text-[11px] font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+              <span>クリア</span>
+            </button>
+
+            <button id="open-route-editor-btn" type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-300 text-[11px] font-bold transition cursor-pointer">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+              <span>詳細編集・保存比較</span>
+            </button>
+
+            <button id="open-route-btn" type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-sky-600 hover:bg-sky-700 text-[11px] font-bold text-white shadow-2xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+              <span>Googleマップ経路</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- チップ一覧（各チップ内に直接 ◀ / ▶ 順番入替・削除ボタンを配置） -->
+        <div id="tray-list" class="flex items-center gap-1.5 overflow-x-auto clean-scroll pb-1 min-h-[38px]"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 4. 史跡詳細モーダル -->
+  <div id="detail-modal" class="fixed inset-0 z-[1000] hidden items-center justify-center p-3 sm:p-5 bg-slate-900/50 backdrop-blur-xs">
+    <div id="detail-modal-card" class="bg-white w-full max-w-2xl rounded-2xl border border-sky-100 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"></div>
+  </div>
+
+  <!-- 5. 行きたい場所 経路編集＆パターン保存・比較モーダル -->
+  <div id="route-editor-modal" class="fixed inset-0 z-[1050] hidden items-center justify-center p-3 sm:p-5 bg-slate-900/55 backdrop-blur-xs">
+    <div id="route-editor-card" class="bg-white w-full max-w-3xl rounded-2xl border border-sky-100 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"></div>
+  </div>
+
+  <!-- 6. 確認ダイアログモーダル -->
+  <div id="confirm-modal" class="fixed inset-0 z-[1150] hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white w-full max-w-sm rounded-2xl border border-sky-100 shadow-2xl p-5 space-y-4">
+      <div class="space-y-1.5">
+        <h3 id="confirm-modal-title" class="text-base font-bold text-slate-900">確認</h3>
+        <p id="confirm-modal-text" class="text-xs text-slate-600 leading-relaxed"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button id="confirm-cancel-btn" type="button"
+          class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+          キャンセル
+        </button>
+        <button id="confirm-ok-btn" type="button"
+          class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white cursor-pointer">
+          クリアする
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通知トースト -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[1200] hidden bg-sky-950 text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg">
+    <span id="toast-message"></span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 単一マスターテーブル（areaカラムなし・全国戦国〜幕末・維新 42スポット）
+    // =========================================================================
+    // マスタデータは外部ファイルから読み込む（Ver.2.9-dev：分離対応）
+    let SPOTS = [];
+    const FREE_DATA_URL = "data/spots-free.json";
+    const PAID_STORAGE_KEY = "rekishiplanner_paid_spots_v1";
+
+    async function loadFreeData() {
+      const res = await fetch(FREE_DATA_URL);
+      if (!res.ok) throw new Error("無料データの読み込みに失敗しました（" + res.status + "）");
+      const data = await res.json();
+      return Array.isArray(data) ? data : (data.spots || []);
+    }
+
+    function loadPaidSpotsFromStorage() {
+      try {
+        const raw = localStorage.getItem(PAID_STORAGE_KEY);
+        if (!raw) return [];
+        const data = JSON.parse(raw);
+        const list = Array.isArray(data) ? data : (data.spots || []);
+        return list.filter(sp => sp && sp.id && sp.name && typeof sp.lat === "number" && typeof sp.lng === "number");
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function mergePaidSpots(list) {
+      const valid = (list || []).filter(sp => sp && sp.id && sp.name && typeof sp.lat === "number" && typeof sp.lng === "number");
+      if (valid.length === 0) return 0;
+      const byId = new Map(SPOTS.map(sp => [sp.id, sp]));
+      let added = 0;
+      valid.forEach(sp => {
+        const item = Object.assign({}, sp, { tier: sp.tier || "paid" });
+        if (!byId.has(item.id)) added++;
+        byId.set(item.id, item);
+      });
+      SPOTS = Array.from(byId.values());
+      try {
+        localStorage.setItem(PAID_STORAGE_KEY, JSON.stringify({ version: "1", tier: "paid", spots: valid }));
+      } catch (e) {}
+      return added;
+    }
+
+    async function importPaidDataFile(file) {
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        const list = Array.isArray(data) ? data : (data.spots || []);
+        const added = mergePaidSpots(list);
+        if (added === 0) {
+          showToast("追加できるスポットがありませんでした（形式を確認してください）");
+          return;
+        }
+        document.getElementById("total-count").textContent = SPOTS.length;
+        syncDropdownOptions();
+        renderAll({ fitMap: false });
+        showToast("有料データを " + added + " 件追加しました（" + (data.pack || file.name) + "）");
+      } catch (e) {
+        showToast("データの読み込みに失敗しました（JSON形式を確認してください）");
+      }
+    }
+
+    // =========================================================================
+    // 2. キッズモード（ふりがな／ルビ変換辞書：見出し＋詳細解説文に対応）
+    // =========================================================================
+    const RUBY_DICT = {
+      "城郭": "じょうかく",
+      "合戦場": "かっせんじょう",
+      "寺社": "じしゃ",
+      "史跡・人物": "しせき・じんぶつ",
+      "戦国": "せんごく",
+      "安土桃山": "あづちももやま",
+      "江戸初期": "えどしょき",
+      "幕末・維新": "ばくまつ・いしん",
+      "織田信長": "おだのぶなが",
+      "豊臣秀吉": "とよとみひでよし",
+      "徳川家康": "とくがわいえやす",
+      "徳川秀忠": "とくがわひでただ",
+      "徳川慶喜": "とくがわよしのぶ",
+      "明智光秀": "あけちみつひで",
+      "石田三成": "いしだみつなり",
+      "真田幸村": "さなだゆきむら",
+      "真田昌幸": "さなだまさゆき",
+      "加藤清正": "かとうきよまさ",
+      "加藤嘉明": "かとうよしあき",
+      "細川忠興": "ほそかわただおき",
+      "細川忠利": "ほそかわただとし",
+      "細川ガラシャ": "ほそかわがらしゃ",
+      "黒田長政": "くろだながまさ",
+      "黒田官兵衛": "くろだかんべえ",
+      "立花宗茂": "たちばなむねしげ",
+      "高橋紹運": "たかはしじょううん",
+      "島津義久": "しまづよしひさ",
+      "毛利元就": "もうりもとなり",
+      "毛利輝元": "もうりてるもと",
+      "小早川隆景": "こばやかわたかかげ",
+      "伊達政宗": "だてまさむね",
+      "片倉小十郎": "かたくらこじゅうろう",
+      "上杉謙信": "うえすぎけんしん",
+      "上杉景勝": "うえすぎかげかつ",
+      "武田信玄": "たけだしんげん",
+      "武田勝頼": "たけだかつより",
+      "北条氏康": "ほうじょううじやす",
+      "前田利家": "まえだとしいえ",
+      "前田利長": "まえだとしなが",
+      "高山右近": "たかやまうこん",
+      "佐々成政": "さっさなりまさ",
+      "朝倉義景": "あさくらよしかげ",
+      "斎藤道三": "さいとうどうさん",
+      "長宗我部元親": "ちょうそかべもとちか",
+      "山内一豊": "やまうちかずとよ",
+      "井伊直政": "いいなおまさ",
+      "蒲生氏郷": "がもううじさと",
+      "津軽為信": "つがるためのぶ",
+      "天草四郎": "あまくさしろう",
+      "坂本龍馬": "さかもとりょうま",
+      "中岡慎太郎": "なかおかしんたろう",
+      "西郷隆盛": "さいごうたかもり",
+      "勝海舟": "かつかいしゅう",
+      "吉田松陰": "よしだしょういん",
+      "高杉晋作": "たかすぎしんさく",
+      "木戸孝允": "きどたかよし",
+      "土方歳三": "ひじかたとしぞう",
+      "近藤勇": "こんどういさみ",
+      "榎本武揚": "えのもとたけあき",
+      "太田道灌": "おおたどうかん",
+      "池田輝政": "いけだてるまさ",
+      "清水宗治": "しみずむねはる"
+    };
+
+    const STORY_RUBY_TERMS = [
+      ["明治政府軍", "めいじせいふぐん"],
+      ["小田原征伐", "おだわらせいばつ"],
+      ["天下布武", "てんかふぶ"],
+      ["天下普請", "てんかぶしん"],
+      ["天下統一", "てんかとういつ"],
+      ["大政奉還", "たいせいほうかん"],
+      ["無血開城", "むけつかいじょう"],
+      ["本能寺の変", "ほんのうじのへん"],
+      ["中国大返し", "ちゅうごくおおがえし"],
+      ["関ヶ原の戦い", "せきがはらのたたかい"],
+      ["大坂の陣", "おおさかのじん"],
+      ["大坂冬の陣", "おおさかふゆのじん"],
+      ["西南戦争", "せいなんせんそう"],
+      ["戊辰戦争", "ぼしんせんそう"],
+      ["箱館戦争", "はこだてせんそう"],
+      ["連立式天守", "れんりつしきてんしゅ"],
+      ["武者返し", "むしゃがえし"],
+      ["白漆喰", "しろしっくい"],
+      ["海鼠壁", "なまこかべ"],
+      ["高石垣", "たかいしがき"],
+      ["天守", "てんしゅ"],
+      ["石垣", "いしがき"],
+      ["城下町", "じょうかまち"],
+      ["平山城", "ひらやまじょう"],
+      ["山城", "やまじろ"],
+      ["堅城", "けんじょう"],
+      ["巨城", "きょじょう"],
+      ["名城", "めいじょう"],
+      ["築城", "ちくじょう"],
+      ["改修", "かいしゅう"],
+      ["転封", "てんぽう"],
+      ["藩主", "はんしゅ"],
+      ["大名", "だいみょう"],
+      ["軍師", "ぐんし"],
+      ["菩提寺", "ぼだいじ"],
+      ["墓所", "ぼしょ"],
+      ["墓碑", "ぼひ"],
+      ["茶室", "ちゃしつ"],
+      ["名刹", "めいさつ"],
+      ["禅寺", "ぜんでら"],
+      ["境内", "けいだい"],
+      ["社殿", "しゃでん"],
+      ["幕末", "ばくまつ"],
+      ["戦国", "せんごく"],
+      ["江戸幕府", "えどばくふ"],
+      ["明治維新", "めいじいしん"],
+      ["新選組", "しんせんぐみ"],
+      ["薩摩", "さつま"],
+      ["毛利", "もうり"],
+      ["細川", "ほそかわ"],
+      ["黒田", "くろだ"],
+      ["立花", "たちばな"],
+      ["加藤", "かとう"],
+      ["織田", "おだ"],
+      ["豊臣", "とよとみ"],
+      ["徳川", "とくがわ"],
+      ["武田", "たけだ"],
+      ["上杉", "うえすぎ"],
+      ["伊達", "だて"],
+      ["朝倉", "あさくら"]
+    ];
+
+    function formatLabel(text, customRuby = "") {
+      if (!state.kidsMode) return text;
+      const reading = customRuby || RUBY_DICT[text];
+      if (!reading) return text;
+      return `<ruby>${text}<rt>${reading}</rt></ruby>`;
+    }
+
+    function formatSpotName(spot) {
+      if (!state.kidsMode) return spot.name;
+      if (!spot.yomi) return spot.name;
+      const match = spot.name.match(/^([^（(]+)([（(].+[）)])$/);
+      if (match) {
+        return `<ruby>${match[1]}<rt>${spot.yomi}</rt></ruby><span class="text-xs font-medium text-slate-600">${formatDescriptionText(match[2])}</span>`;
+      }
+      return `<ruby>${spot.name}<rt>${spot.yomi}</rt></ruby>`;
+    }
+
+    function formatDescriptionText(text) {
+      if (!state.kidsMode || !text) return text;
+      const combined = [
+        ...Object.entries(RUBY_DICT),
+        ...STORY_RUBY_TERMS
+      ].sort((a, b) => b[0].length - a[0].length);
+
+      const tokens = [];
+      let result = String(text);
+
+      combined.forEach(([kanji, reading]) => {
+        if (!kanji || !reading) return;
+        if (result.includes(kanji)) {
+          const placeholder = `__RUBY_${tokens.length}__`;
+          tokens.push(`<ruby>${kanji}<rt>${reading}</rt></ruby>`);
+          result = result.split(kanji).join(placeholder);
+        }
+      });
+
+      tokens.forEach((html, idx) => {
+        result = result.split(`__RUBY_${idx}__`).join(html);
+      });
+
+      return result;
+    }
+
+    function cleanTitleForWikipedia(spotOrName) {
+      if (typeof spotOrName === "object" && spotOrName && spotOrName.wikipediaTitle) {
+        return spotOrName.wikipediaTitle.trim();
+      }
+      const raw = typeof spotOrName === "string" ? spotOrName : (spotOrName && spotOrName.name) || "";
+      return String(raw)
+        .replace(/（[^）]*）/g, "")
+        .replace(/\([^)]*\)/g, "")
+        .trim();
+    }
+
+    // =========================================================================
+    // 3. 状態管理（Ver.2.8）
+    // =========================================================================
+    const STORAGE_KEY_PLANS = "rekishi_trip_plans_v2_8";
+
+    const state = {
+      region: "ALL",
+      prefecture: "ALL",
+      era: "ALL",
+      category: "ALL",
+      figure: "ALL",
+      search: "",
+      kidsMode: false,
+      accordionOpen: false,
+      mobileTab: "list",     // 'list' | 'map'
+      mapRouteMode: "all",   // 'all' | 'only' | 'hide'
+      modalHistory: [],
+      currentModalId: null,
+      selectedIds: ["kyus_05", "kyus_01", "kyus_02"],
+      savedPlans: [],
+      highlightedId: null,
+      tileMode: "std"
+    };
+
+    const mapCtx = {
+      map: null,
+      layers: {},
+      markers: {},
+      routeLine: null,
+      radiusCircle: null
+    };
+
+    // =========================================================================
+    // 4. 初期化
+    // =========================================================================
+    document.addEventListener("DOMContentLoaded", async () => {
+      loadSavedPlansFromStorage();
+      try {
+        const freeSpots = await loadFreeData();
+        SPOTS = freeSpots.map(sp => Object.assign({}, sp, { tier: sp.tier || "free" }));
+        const paidSpots = loadPaidSpotsFromStorage();
+        if (paidSpots.length > 0) mergePaidSpots(paidSpots);
+      } catch (e) {
+        showToast("無料データ（data/spots-free.json）を読み込めませんでした。GitHub Pagesなどで開くか、ファイルと同じ場所に data/spots-free.json を置いてください");
+      }
+      document.getElementById("total-count").textContent = SPOTS.length;
+      syncDropdownOptions();
+      initMap();
+      bindEvents();
+      setMobileTab("list", { skipInvalidate: true });
+      renderAll({ fitMap: true });
+    });
+
+    function loadSavedPlansFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_PLANS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            state.savedPlans = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn("Storage read error:", e);
+      }
+
+      state.savedPlans = [
+        {
+          id: "plan_sample_1",
+          name: "細川家・小倉〜熊本転封ルート",
+          ids: ["kyus_05", "kyus_01", "kyus_02"],
+          createdAt: "サンプル"
+        },
+        {
+          id: "plan_sample_2",
+          name: "天下分け目・関ヶ原〜大坂城ルート",
+          ids: ["chub_04", "chub_05", "kans_05", "kans_01"],
+          createdAt: "サンプル"
+        }
+      ];
+    }
+
+    function persistSavedPlans() {
+      try {
+        localStorage.setItem(STORAGE_KEY_PLANS, JSON.stringify(state.savedPlans));
+      } catch (e) {
+        console.warn("Storage write error:", e);
+      }
+    }
+
+    function initMap() {
+      try {
+        if (typeof L === "undefined") {
+          const fb = document.getElementById("map-offline-fallback");
+          if (fb) { fb.classList.remove("hidden"); fb.classList.add("flex"); }
+          return;
+        }
+
+        const map = L.map("spot-map", {
+          center: [34.5, 134.5],
+          zoom: 6,
+          minZoom: 5,
+          maxZoom: 18,
+          zoomControl: true
+        });
+
+        mapCtx.layers.std = L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png", {
+          attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院 標準地図</a>',
+          maxZoom: 18
+        });
+
+        mapCtx.layers.pale = L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", {
+          attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院 淡色地図</a>',
+          maxZoom: 18
+        });
+
+        mapCtx.layers.photo = L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg", {
+          attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院 航空写真</a>',
+          maxZoom: 18
+        });
+
+        mapCtx.layers.std.addTo(map);
+        mapCtx.map = map;
+
+        map.on("click", () => {
+          if (state.highlightedId) {
+            clearAllPinHighlights();
+            renderSpotList(getDisplaySpots());
+          }
+        });
+
+        setTimeout(() => map.invalidateSize(), 150);
+      } catch (err) {
+        console.error("Map init error:", err);
+        const fb = document.getElementById("map-offline-fallback");
+        if (fb) { fb.classList.remove("hidden"); fb.classList.add("flex"); }
+      }
+    }
+
+    function switchMapTile(mode) {
+      if (!mapCtx.map) return;
+      state.tileMode = mode;
+
+      Object.values(mapCtx.layers).forEach(layer => {
+        if (mapCtx.map.hasLayer(layer)) mapCtx.map.removeLayer(layer);
+      });
+
+      const tileSel = document.getElementById("map-tile-select");
+      if (tileSel) tileSel.value = mode;
+
+      if (mapCtx.layers[mode]) {
+        mapCtx.layers[mode].addTo(mapCtx.map);
+      }
+    }
+
+    function setMapRouteMode(mode) {
+      state.mapRouteMode = mode;
+
+      const modeSel = document.getElementById("map-mode-select");
+      if (modeSel) {
+        modeSel.value = mode;
+        if (mode === "hide") {
+          modeSel.className = "compact-select h-[28px] min-w-0 flex-1 sm:flex-none sm:w-auto rounded-lg border border-slate-300 bg-slate-100 text-slate-800 pl-2 text-[11px] font-bold focus:outline-none focus:ring-2 focus:ring-slate-400 cursor-pointer truncate";
+        } else {
+          modeSel.className = "compact-select h-[28px] min-w-0 flex-1 sm:flex-none sm:w-auto rounded-lg border border-orange-300 bg-orange-50/70 text-orange-900 pl-2 text-[11px] font-bold focus:outline-none focus:ring-2 focus:ring-orange-400 cursor-pointer truncate";
+        }
+      }
+
+      renderAll({ fitMap: mode === "only" });
+
+      if (mode === "only") {
+        showToast("「行きたい場所のみ」表示に切り替えました");
+      } else if (mode === "hide") {
+        showToast("ルートピン・線を非表示にしました");
+      } else {
+        showToast("全ピン＋ルート表示に切り替えました");
+      }
+    }
+
+    // =========================================================================
+    // 5. ドロップダウン選択肢の自動抽出＆2階層連動（地方 → 都道府県）
+    // =========================================================================
+    function syncDropdownOptions() {
+      const regions = [...new Set(SPOTS.map(s => s.region))];
+      const regionSel = document.getElementById("region-select");
+      regionSel.innerHTML = `<option value="ALL">地方：すべて</option>` +
+        regions.map(r => `<option value="${r}">${r}</option>`).join("");
+      regionSel.value = state.region;
+
+      const regionFiltered = state.region === "ALL" ? SPOTS : SPOTS.filter(s => s.region === state.region);
+      const prefs = [...new Set(regionFiltered.map(s => s.prefecture))];
+      const prefSel = document.getElementById("pref-select");
+      prefSel.innerHTML = `<option value="ALL">都道府県：すべて</option>` +
+        prefs.map(p => `<option value="${p}">${p}</option>`).join("");
+      if (!prefs.includes(state.prefecture)) state.prefecture = "ALL";
+      prefSel.value = state.prefecture;
+
+      const freqMap = {};
+      SPOTS.forEach(s => {
+        (s.figures || []).forEach(f => {
+          freqMap[f] = (freqMap[f] || 0) + 1;
+        });
+      });
+      const sortedFigures = Object.keys(freqMap).sort((a, b) => freqMap[b] - freqMap[a]);
+      const figureSel = document.getElementById("figure-select");
+      figureSel.innerHTML = `<option value="ALL">人物：すべて</option>` +
+        sortedFigures.map(f => `<option value="${f}">${f} (${freqMap[f]})</option>`).join("");
+      figureSel.value = state.figure;
+    }
+
+    // =========================================================================
+    // 6. イベント設定
+    // =========================================================================
+    function bindEvents() {
+      document.getElementById("region-select").addEventListener("change", (e) => {
+        state.highlightedId = null;
+        state.region = e.target.value;
+        state.prefecture = "ALL";
+        syncDropdownOptions();
+        renderAll({ fitMap: true });
+      });
+
+      document.getElementById("pref-select").addEventListener("change", (e) => {
+        state.highlightedId = null;
+        state.prefecture = e.target.value;
+        renderAll({ fitMap: true });
+      });
+
+      document.getElementById("era-select").addEventListener("change", (e) => {
+        state.highlightedId = null;
+        state.era = e.target.value;
+        renderAll({ fitMap: true });
+      });
+
+      document.getElementById("category-select").addEventListener("change", (e) => {
+        state.highlightedId = null;
+        state.category = e.target.value;
+        renderAll({ fitMap: true });
+      });
+
+      document.getElementById("figure-select").addEventListener("change", (e) => {
+        state.highlightedId = null;
+        state.figure = e.target.value;
+        renderAll({ fitMap: true });
+      });
+
+      const searchInput = document.getElementById("search-input");
+      const clearSearchBtn = document.getElementById("clear-search-btn");
+      searchInput.addEventListener("input", (e) => {
+        state.highlightedId = null;
+        state.search = e.target.value.trim();
+        clearSearchBtn.classList.toggle("hidden", state.search.length === 0);
+        renderAll({ fitMap: false });
+      });
+
+      clearSearchBtn.addEventListener("click", () => {
+        searchInput.value = "";
+        state.search = "";
+        state.highlightedId = null;
+        clearSearchBtn.classList.add("hidden");
+        renderAll({ fitMap: false });
+      });
+
+      // 検索枠内のアコーディオン開閉トグル
+      document.getElementById("accordion-toggle-btn").addEventListener("click", toggleFilterAccordion);
+      document.getElementById("accordion-clear-btn").addEventListener("click", resetFilters);
+
+      // スマホ用「一覧」⇔「地図」タブ切替ボタン
+      document.getElementById("tab-list-btn").addEventListener("click", () => setMobileTab("list"));
+      document.getElementById("tab-map-btn").addEventListener("click", () => setMobileTab("map"));
+
+      window.addEventListener("resize", () => {
+        if (mapCtx.map) mapCtx.map.invalidateSize();
+      });
+
+      document.getElementById("kids-mode-btn").addEventListener("click", toggleKidsMode);
+      document.getElementById("reset-btn").addEventListener("click", resetFilters);
+      document.getElementById("export-csv-btn").addEventListener("click", exportRouteMyMapsCsv);
+      document.getElementById("import-data-btn").addEventListener("click", () => {
+        document.getElementById("import-data-input").click();
+      });
+      document.getElementById("import-data-input").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) importPaidDataFile(file);
+        e.target.value = "";
+      });
+
+      // 地図1行コントロールバー（案A：セレクト2つ＋全体表示ボタン）
+      document.getElementById("map-mode-select").addEventListener("change", (e) => {
+        setMapRouteMode(e.target.value);
+      });
+      document.getElementById("map-tile-select").addEventListener("change", (e) => {
+        switchMapTile(e.target.value);
+      });
+      document.getElementById("fit-pins-btn").addEventListener("click", () => {
+        clearRadiusCircle();
+        fitMapToSpots(getDisplaySpots());
+      });
+
+      document.getElementById("tray-clear-btn").addEventListener("click", () => {
+        if (state.selectedIds.length === 0) return;
+        openConfirmDialog(
+          "候補ルートのクリア",
+          `現在選択中の「行きたい候補ルート（${state.selectedIds.length}件）」をすべてクリアしますか？`,
+          () => {
+            state.selectedIds = [];
+            renderAll({ fitMap: false });
+            showToast("候補ルートをクリアしました");
+          }
+        );
+      });
+
+      document.getElementById("open-route-editor-btn").addEventListener("click", openRouteEditorModal);
+      document.getElementById("open-route-btn").addEventListener("click", openGoogleMapsRoute);
+
+      const detailModal = document.getElementById("detail-modal");
+      detailModal.addEventListener("click", (e) => {
+        if (e.target === detailModal) closeDetailModal();
+      });
+
+      const editorModal = document.getElementById("route-editor-modal");
+      editorModal.addEventListener("click", (e) => {
+        if (e.target === editorModal) closeRouteEditorModal();
+      });
+
+      document.getElementById("confirm-cancel-btn").addEventListener("click", closeConfirmDialog);
+      document.getElementById("confirm-ok-btn").addEventListener("click", () => {
+        if (typeof pendingConfirmAction === "function") pendingConfirmAction();
+        closeConfirmDialog();
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeDetailModal();
+          closeRouteEditorModal();
+          closeConfirmDialog();
+        }
+      });
+    }
+
+    function toggleFilterAccordion() {
+      state.accordionOpen = !state.accordionOpen;
+      const panel = document.getElementById("filter-accordion-panel");
+      const btn = document.getElementById("accordion-toggle-btn");
+      const arrow = document.getElementById("accordion-arrow");
+
+      if (state.accordionOpen) {
+        panel.classList.remove("hidden");
+        btn.setAttribute("aria-expanded", "true");
+        arrow.textContent = "▲";
+      } else {
+        panel.classList.add("hidden");
+        btn.setAttribute("aria-expanded", "false");
+        arrow.textContent = "▼";
+      }
+
+      if (mapCtx.map) {
+        setTimeout(() => mapCtx.map.invalidateSize(), 80);
+      }
+    }
+
+    function updateFilterAccordionMeta() {
+      let activeCount = 0;
+      const parts = [];
+      if (state.region !== "ALL") { activeCount++; parts.push(state.region); }
+      if (state.prefecture !== "ALL") { activeCount++; parts.push(state.prefecture); }
+      if (state.era !== "ALL") { activeCount++; parts.push(state.era); }
+      if (state.category !== "ALL") { activeCount++; parts.push(state.category); }
+      if (state.figure !== "ALL") { activeCount++; parts.push(`人物:${state.figure}`); }
+
+      const badge = document.getElementById("filter-badge-count");
+      if (badge) {
+        if (activeCount > 0) {
+          badge.textContent = String(activeCount);
+          badge.classList.remove("hidden");
+        } else {
+          badge.classList.add("hidden");
+        }
+      }
+
+      const summary = document.getElementById("accordion-status-summary");
+      if (summary) {
+        summary.textContent = parts.length > 0 ? `条件：${parts.join(" / ")}` : "条件：すべて表示中";
+      }
+    }
+
+    function setMobileTab(tab, { skipInvalidate = false, fitPins = false } = {}) {
+      state.mobileTab = tab;
+      const leftPanel = document.getElementById("left-panel");
+      const rightPanel = document.getElementById("right-panel");
+      const listBtn = document.getElementById("tab-list-btn");
+      const mapBtn = document.getElementById("tab-map-btn");
+
+      const activeBtnClass = "flex-1 py-1.5 rounded-xl text-xs font-bold bg-sky-600 text-white shadow-2xs transition cursor-pointer flex items-center justify-center gap-1.5";
+      const inactiveBtnClass = "flex-1 py-1.5 rounded-xl text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200 transition cursor-pointer flex items-center justify-center gap-1.5";
+
+      if (tab === "map") {
+        leftPanel.classList.add("hidden", "md:block");
+        rightPanel.classList.remove("hidden");
+        rightPanel.classList.add("flex");
+
+        listBtn.className = inactiveBtnClass;
+        mapBtn.className = activeBtnClass;
+
+        if (mapCtx.map && !skipInvalidate) {
+          requestAnimationFrame(() => {
+            mapCtx.map.invalidateSize();
+            if (fitPins) fitMapToSpots(getDisplaySpots());
+          });
+        }
+      } else {
+        rightPanel.classList.add("hidden", "md:flex");
+        leftPanel.classList.remove("hidden");
+
+        listBtn.className = activeBtnClass;
+        mapBtn.className = inactiveBtnClass;
+      }
+    }
+
+    function toggleKidsMode() {
+      state.kidsMode = !state.kidsMode;
+      const btn = document.getElementById("kids-mode-btn");
+      const dot = document.getElementById("kids-active-dot");
+      document.body.classList.toggle("kids-active", state.kidsMode);
+
+      if (state.kidsMode) {
+        btn.className = "relative inline-flex items-center justify-center w-9 h-8 rounded-xl bg-sky-600 text-white border border-sky-600 shadow-xs transition cursor-pointer";
+        if (dot) dot.classList.remove("hidden");
+        document.getElementById("app-title").innerHTML = `<ruby>戦国<rt>せんごく</rt></ruby>・<ruby>幕末<rt>ばくまつ</rt></ruby> <ruby>史跡旅<rt>しせきたび</rt></ruby>プランナー`;
+        showToast("キッズモードON（ふりがなをつけます）");
+      } else {
+        btn.className = "relative inline-flex items-center justify-center w-9 h-8 rounded-xl bg-white hover:bg-sky-50 text-sky-800 border border-sky-200 hover:border-sky-400 transition cursor-pointer";
+        if (dot) dot.classList.add("hidden");
+        document.getElementById("app-title").textContent = "戦国・幕末 史跡旅プランナー";
+        showToast("通常表示に戻しました");
+      }
+
+      renderAll({ fitMap: false });
+      if (state.currentModalId) {
+        const current = state.currentModalId;
+        state.currentModalId = null;
+        openDetailModal(current, false);
+      }
+    }
+
+    function resetFilters() {
+      state.region = "ALL";
+      state.prefecture = "ALL";
+      state.era = "ALL";
+      state.category = "ALL";
+      state.figure = "ALL";
+      state.search = "";
+      state.highlightedId = null;
+      clearRadiusCircle();
+
+      if (state.mapRouteMode === "only") {
+        setMapRouteMode("all");
+        return;
+      }
+
+      document.getElementById("era-select").value = "ALL";
+      document.getElementById("category-select").value = "ALL";
+      document.getElementById("search-input").value = "";
+      document.getElementById("clear-search-btn").classList.add("hidden");
+
+      syncDropdownOptions();
+      renderAll({ fitMap: true });
+      showToast("検索条件をリセットしました");
+    }
+
+    // =========================================================================
+    // 7. 距離計算（Haversine公式）＆ 人物絞り込み
+    // =========================================================================
+    function calcDistanceKm(lat1, lng1, lat2, lng2) {
+      const R = 6371;
+      const toRad = deg => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    function calcTotalRouteDistanceKm(ids) {
+      const spots = ids.map(id => SPOTS.find(s => s.id === id)).filter(Boolean);
+      if (spots.length < 2) return 0;
+      let total = 0;
+      for (let i = 0; i < spots.length - 1; i++) {
+        total += calcDistanceKm(spots[i].lat, spots[i].lng, spots[i + 1].lat, spots[i + 1].lng);
+      }
+      return total;
+    }
+
+    function filterByFigure(figureName) {
+      closeDetailModal();
+      state.highlightedId = null;
+      if (state.mapRouteMode === "only") setMapRouteMode("all");
+      state.figure = figureName;
+      document.getElementById("figure-select").value = figureName;
+      renderAll({ fitMap: true });
+      showToast(`「${figureName}」が関わる史跡を表示しています`);
+    }
+
+    function clearFigureFilter() {
+      state.figure = "ALL";
+      state.highlightedId = null;
+      document.getElementById("figure-select").value = "ALL";
+      renderAll({ fitMap: true });
+    }
+
+    // =========================================================================
+    // 8. 表示対象スポットの抽出（area項目なし）
+    // =========================================================================
+    function getDisplaySpots() {
+      if (state.mapRouteMode === "only") {
+        return state.selectedIds
+          .map(id => SPOTS.find(s => s.id === id))
+          .filter(Boolean);
+      }
+
+      return SPOTS.filter(spot => {
+        if (state.region !== "ALL" && spot.region !== state.region) return false;
+        if (state.prefecture !== "ALL" && spot.prefecture !== state.prefecture) return false;
+        if (state.era !== "ALL" && spot.era !== state.era) return false;
+        if (state.category !== "ALL" && spot.category !== state.category) return false;
+        if (state.figure !== "ALL" && !(spot.figures || []).includes(state.figure)) return false;
+
+        if (state.search) {
+          const q = state.search.toLowerCase();
+          const hay = [
+            spot.name,
+            spot.yomi || "",
+            spot.region,
+            spot.prefecture,
+            spot.category,
+            spot.era,
+            String(spot.year),
+            spot.highlights || "",
+            spot.what,
+            ...(spot.figures || [])
+          ].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    // =========================================================================
+    // 9. カテゴリ配色＆ビジュアルサムネイル・ヒーローヘッダー
+    // =========================================================================
+    function getCategoryMeta(category) {
+      switch (category) {
+        case "城郭":
+          return {
+            badge: "bg-rose-50 text-rose-700 border-rose-200",
+            pin: "#e11d48",
+            gradient: "from-sky-100 via-blue-50 to-rose-50",
+            iconColor: "#0284c7",
+            svg: `<svg viewBox="0 0 64 64" class="w-9 h-9 opacity-85" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M12 52h40M16 52l4-18h24l4 18M22 34V22h20v12M18 22h28l-4-6H22l-4 6zM26 16v-6h12v6M23 10h18l-3-4H26l-3 4z" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`
+          };
+        case "合戦場":
+          return {
+            badge: "bg-amber-50 text-amber-800 border-amber-200",
+            pin: "#f59e0b",
+            gradient: "from-sky-100 via-cyan-50 to-amber-50",
+            iconColor: "#d97706",
+            svg: `<svg viewBox="0 0 64 64" class="w-9 h-9 opacity-85" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M16 14l32 36M48 14L16 50M12 20l8-8M52 20l-8-8M8 50c12-8 36-8 48 0" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`
+          };
+        case "寺社":
+          return {
+            badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
+            pin: "#10b981",
+            gradient: "from-sky-100 via-teal-50 to-emerald-50",
+            iconColor: "#059669",
+            svg: `<svg viewBox="0 0 64 64" class="w-9 h-9 opacity-85" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M10 18c14 4 30 4 44 0M14 26h36M22 18v34M42 18v34M32 18v8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`
+          };
+        default: // 史跡・人物
+          return {
+            badge: "bg-indigo-50 text-indigo-700 border-indigo-200",
+            pin: "#6366f1",
+            gradient: "from-sky-100 via-indigo-50 to-slate-100",
+            iconColor: "#4f46e5",
+            svg: `<svg viewBox="0 0 64 64" class="w-9 h-9 opacity-85" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M22 50V18a10 10 0 0120 0v32M16 50h32M32 24v16" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`
+          };
+      }
+    }
+
+    function renderThumbnailHtml(spot, isLarge = false) {
+      const meta = getCategoryMeta(spot.category);
+      const sizeClasses = isLarge ? "w-full h-44 sm:h-52" : "w-24 h-24 sm:w-26 sm:h-24 shrink-0";
+      const fallbackBlock = `
+        <div class="w-full h-full bg-gradient-to-br ${meta.gradient} flex flex-col items-center justify-center p-2 text-center" style="color:${meta.iconColor}">
+          ${meta.svg}
+          <span class="text-[10px] font-bold tracking-tight mt-1 opacity-85">${spot.category}</span>
+        </div>
+      `;
+
+      if (!spot.imageUrl) {
+        return `<div class="${sizeClasses} overflow-hidden rounded-xl border border-sky-100">${fallbackBlock}</div>`;
+      }
+
+      return `
+        <div class="${sizeClasses} overflow-hidden rounded-xl border border-sky-100 bg-sky-50 relative">
+          <img src="${spot.imageUrl}" alt="${spot.name}" loading="lazy"
+            class="w-full h-full object-cover"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+          <div style="display:none; color:${meta.iconColor};"
+            class="w-full h-full bg-gradient-to-br ${meta.gradient} flex-col items-center justify-center p-2 text-center">
+            ${meta.svg}
+            <span class="text-[10px] font-bold tracking-tight mt-1 opacity-85">${spot.category}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. 全体描画
+    // =========================================================================
+    function renderAll({ fitMap = false } = {}) {
+      const displaySpots = getDisplaySpots();
+      document.getElementById("filtered-count").textContent = displaySpots.length;
+      const mobileFilteredEl = document.getElementById("mobile-filtered-count");
+      if (mobileFilteredEl) mobileFilteredEl.textContent = displaySpots.length;
+      const mobileTabCountEl = document.getElementById("mobile-tab-count");
+      if (mobileTabCountEl) mobileTabCountEl.textContent = displaySpots.length;
+
+      updateFilterAccordionMeta();
+      renderModeBanner(displaySpots);
+      renderSpotList(displaySpots);
+      renderTray();
+      syncMap(displaySpots, fitMap);
+    }
+
+    function renderModeBanner(spots) {
+      const banner = document.getElementById("mode-banner");
+      const guideText = document.getElementById("list-guide-text");
+      const filterLabel = document.getElementById("active-filter-label");
+
+      if (state.mapRouteMode === "only") {
+        const distKm = calcTotalRouteDistanceKm(state.selectedIds);
+        banner.className = "bg-orange-500 text-white rounded-2xl p-3 shadow-sm space-y-1.5";
+        banner.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-block text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full mb-1">
+                行きたい場所のみ表示中
+              </span>
+              <h2 class="text-xs sm:text-sm font-bold">
+                選択中のルート拠点（${spots.length}ヶ所 ／ 直線合計 約${distKm.toFixed(1)}km）
+              </h2>
+            </div>
+            <button type="button" onclick="setMapRouteMode('all')"
+              class="shrink-0 px-2.5 py-1 rounded-xl bg-white text-orange-700 hover:bg-orange-50 text-xs font-bold cursor-pointer">
+              全表示へ戻す
+            </button>
+          </div>
+        `;
+        guideText.textContent = "ルートに選んだ順番（#1 → #2 → #3…）で表示しています";
+        filterLabel.textContent = "行きたい場所のみ";
+        return;
+      }
+
+      if (state.figure !== "ALL") {
+        const fig = state.figure;
+        const googleUrl = `https://www.google.com/search?q=${encodeURIComponent(fig + " 歴史")}`;
+        const wikiUrl = `https://ja.wikipedia.org/wiki/${encodeURIComponent(cleanTitleForWikipedia(fig))}`;
+
+        banner.className = "bg-sky-700 text-white rounded-2xl p-3 shadow-sm space-y-2";
+        banner.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-block text-[10px] font-bold bg-white/15 px-2 py-0.5 rounded-full mb-1">
+                関連人物で絞り込み中
+              </span>
+              <h2 class="text-xs sm:text-sm font-bold">
+                ${formatLabel(fig)} ゆかりの史跡（${spots.length}件）
+              </h2>
+            </div>
+            <button type="button" onclick="clearFigureFilter()"
+              class="shrink-0 px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer">
+              解除
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="${googleUrl}" target="_blank" rel="noopener noreferrer"
+              class="px-2.5 py-1 rounded-xl bg-white text-sky-900 hover:bg-sky-50 text-xs font-bold shadow-2xs transition">
+              Googleで検索 ↗
+            </a>
+            <a href="${wikiUrl}" target="_blank" rel="noopener noreferrer"
+              class="px-2.5 py-1 rounded-xl bg-sky-800 hover:bg-sky-900 text-white border border-sky-300/40 text-xs font-bold transition">
+              Wikipediaで調べる ↗
+            </a>
+          </div>
+        `;
+        guideText.textContent = "選択人物が関わる全国の史跡を表示しています";
+        filterLabel.textContent = fig;
+        return;
+      }
+
+      banner.className = "hidden";
+      banner.innerHTML = "";
+      guideText.textContent = state.kidsMode
+        ? "カードを おすと くわしい せつめいが 見られるよ！"
+        : "カードをクリックで詳細表示・周辺検索・関連ホッピング";
+      const activeParts = [];
+      if (state.region !== "ALL") activeParts.push(state.region);
+      if (state.prefecture !== "ALL") activeParts.push(state.prefecture);
+      if (state.era !== "ALL") activeParts.push(state.era);
+      if (state.category !== "ALL") activeParts.push(state.category);
+      filterLabel.textContent = activeParts.join(" ・ ");
+    }
+
+    function renderSpotList(spots) {
+      const container = document.getElementById("spot-list");
+      if (spots.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-sky-100 p-8 text-center space-y-2.5">
+            <p class="text-sm font-bold text-slate-800">条件に合う史跡が見つかりませんでした</p>
+            <p class="text-xs text-slate-500">絞り込み条件を変更するか、リセットしてください。</p>
+            <button type="button" onclick="resetFilters()"
+              class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer">
+              条件リセット
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = spots.map((spot) => {
+        const isSelected = state.selectedIds.includes(spot.id);
+        const orderIndex = state.selectedIds.indexOf(spot.id);
+        const isHighlighted = state.highlightedId === spot.id;
+        const meta = getCategoryMeta(spot.category);
+        const figuresLabel = (spot.figures || []).map(f => formatLabel(f)).join("、");
+
+        return `
+          <article id="card-${spot.id}"
+            onmouseenter="highlightPinOnMap('${spot.id}', false)"
+            onmouseleave="clearPinHighlight('${spot.id}')"
+            onclick="openDetailModal('${spot.id}', true)"
+            class="group bg-white rounded-2xl border ${isHighlighted ? (isSelected ? "border-orange-500 ring-2 ring-orange-200" : "border-sky-500 ring-2 ring-sky-200") : (isSelected ? "border-orange-300" : "border-slate-200/90")} hover:border-sky-400 p-2.5 shadow-2xs hover:shadow-md transition cursor-pointer flex gap-3 items-center">
+
+            ${renderThumbnailHtml(spot, false)}
+
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${meta.badge}">
+                  ${formatLabel(spot.category)}
+                </span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">
+                  ${formatLabel(spot.era)} (${spot.year})
+                </span>
+                <span class="text-[11px] font-medium text-slate-500 truncate">
+                  ${spot.prefecture}
+                </span>
+              </div>
+
+              <h3 class="mt-1 text-sm sm:text-[15px] font-bold text-slate-900 group-hover:text-sky-600 transition truncate">
+                ${formatSpotName(spot)}
+              </h3>
+
+              <div class="mt-0.5 text-[11px] text-slate-500 truncate">
+                ${state.kidsMode ? "<ruby>人物<rt>じんぶつ</rt></ruby>" : "人物"}: <span class="text-slate-700 font-medium">${figuresLabel}</span>
+              </div>
+
+              <div class="mt-2 flex items-center gap-1.5" onclick="event.stopPropagation()">
+                <button type="button" onclick="locateSpotOnMap('${spot.id}')"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition cursor-pointer">
+                  ${state.kidsMode ? "<ruby>地図<rt>ちず</rt></ruby>で見る" : "地図で見る"}
+                </button>
+                <button type="button" onclick="toggleTrayItem('${spot.id}')"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                    isSelected
+                      ? "bg-orange-500 text-white hover:bg-orange-600"
+                      : "bg-white hover:bg-slate-50 text-slate-700 border border-slate-200"
+                  }">
+                  ${isSelected ? `✓ ルート #${orderIndex + 1}` : "+ 行きたい"}
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 11. 地図描画（種別色＆ルート番号色を上書きしないパルス強調制御）
+    // =========================================================================
+    function syncMap(filteredSpots, fitMap) {
+      if (!mapCtx.map) return;
+
+      Object.values(mapCtx.markers).forEach(m => mapCtx.map.removeLayer(m));
+      mapCtx.markers = {};
+
+      if (mapCtx.routeLine) {
+        mapCtx.map.removeLayer(mapCtx.routeLine);
+        mapCtx.routeLine = null;
+      }
+
+      const showRoutedPins = state.mapRouteMode !== "hide";
+      const spotMap = new Map();
+
+      if (state.mapRouteMode === "only") {
+        state.selectedIds.forEach(id => {
+          const routedSpot = SPOTS.find(s => s.id === id);
+          if (routedSpot) spotMap.set(id, routedSpot);
+        });
+      } else {
+        filteredSpots.forEach(spot => spotMap.set(spot.id, spot));
+        if (showRoutedPins) {
+          state.selectedIds.forEach(id => {
+            if (!spotMap.has(id)) {
+              const routedSpot = SPOTS.find(s => s.id === id);
+              if (routedSpot) spotMap.set(id, routedSpot);
+            }
+          });
+        }
+      }
+
+      const mapRenderSpots = Array.from(spotMap.values());
+
+      mapRenderSpots.forEach((spot) => {
+        const trayIdx = state.selectedIds.indexOf(spot.id);
+        const isRouted = trayIdx !== -1 && showRoutedPins;
+        const isHighlighted = state.highlightedId === spot.id;
+        const meta = getCategoryMeta(spot.category);
+
+        let icon;
+        if (isRouted) {
+          icon = L.divIcon({
+            className: "custom-pin-wrapper",
+            html: `<div id="pin-el-${spot.id}" class="spot-pin is-routed ${isHighlighted ? "is-highlighted" : ""}">${trayIdx + 1}</div>`,
+            iconSize: [34, 34],
+            iconAnchor: [17, 17]
+          });
+        } else {
+          icon = L.divIcon({
+            className: "custom-pin-wrapper",
+            html: `<div id="pin-el-${spot.id}" class="spot-pin ${isHighlighted ? "is-highlighted" : ""}" style="background-color:${meta.pin};">●</div>`,
+            iconSize: [28, 28],
+            iconAnchor: [14, 14]
+          });
+        }
+
+        const marker = L.marker([spot.lat, spot.lng], {
+          icon,
+          zIndexOffset: isHighlighted ? 1200 : (isRouted ? 700 : 100)
+        }).addTo(mapCtx.map);
+
+        const tooltipLabel = isRouted
+          ? `【ルート #${trayIdx + 1}】${spot.name}`
+          : spot.name;
+
+        marker.bindTooltip(tooltipLabel, {
+          direction: "top",
+          offset: [0, -16],
+          className: "spot-name-tooltip",
+          permanent: isHighlighted
+        });
+
+        marker.on("click", (e) => {
+          if (e && e.originalEvent) L.DomEvent.stopPropagation(e.originalEvent);
+          setActiveHighlight(spot.id);
+          scrollToCard(spot.id);
+          openDetailModal(spot.id, true);
+        });
+
+        mapCtx.markers[spot.id] = marker;
+      });
+
+      if (showRoutedPins) {
+        const trayCoords = state.selectedIds
+          .map(id => SPOTS.find(s => s.id === id))
+          .filter(Boolean)
+          .map(s => [s.lat, s.lng]);
+
+        if (trayCoords.length >= 2) {
+          mapCtx.routeLine = L.polyline(trayCoords, {
+            color: "#f97316",
+            weight: 3.5,
+            opacity: 0.85,
+            dashArray: "8, 8"
+          }).addTo(mapCtx.map);
+        }
+      }
+
+      if (fitMap) {
+        fitMapToSpots(filteredSpots);
+      }
+    }
+
+    function fitMapToSpots(spots) {
+      if (!mapCtx.map) return;
+
+      const targetSpots = spots.length > 0
+        ? spots
+        : state.selectedIds.map(id => SPOTS.find(s => s.id === id)).filter(Boolean);
+
+      if (targetSpots.length === 0) return;
+      if (targetSpots.length === 1) {
+        mapCtx.map.setView([targetSpots[0].lat, targetSpots[0].lng], 11, { animate: true });
+      } else {
+        const bounds = L.latLngBounds(targetSpots.map(s => [s.lat, s.lng]));
+        mapCtx.map.fitBounds(bounds, { padding: [46, 46], maxZoom: 11, animate: true });
+      }
+    }
+
+    function setActiveHighlight(spotId) {
+      if (state.highlightedId && state.highlightedId !== spotId) {
+        clearPinHighlight(state.highlightedId);
+      }
+      state.highlightedId = spotId;
+      const marker = mapCtx.markers[spotId];
+      if (!marker) return;
+
+      marker.setZIndexOffset(1200);
+      const pinEl = document.getElementById(`pin-el-${spotId}`);
+      if (pinEl) pinEl.classList.add("is-highlighted");
+      marker.openTooltip();
+    }
+
+    function clearAllPinHighlights() {
+      Object.keys(mapCtx.markers).forEach(id => {
+        const marker = mapCtx.markers[id];
+        if (!marker) return;
+        const isRouted = state.selectedIds.includes(id) && state.mapRouteMode !== "hide";
+        marker.setZIndexOffset(isRouted ? 700 : 100);
+        const pinEl = document.getElementById(`pin-el-${id}`);
+        if (pinEl) pinEl.classList.remove("is-highlighted");
+        marker.closeTooltip();
+      });
+      state.highlightedId = null;
+    }
+
+    function highlightPinOnMap(spotId, panTo = false) {
+      setActiveHighlight(spotId);
+      const marker = mapCtx.markers[spotId];
+      if (marker && panTo && mapCtx.map) {
+        mapCtx.map.panTo(marker.getLatLng(), { animate: true });
+      }
+    }
+
+    function clearPinHighlight(spotId) {
+      if (state.currentModalId === spotId) return;
+      if (state.highlightedId === spotId) state.highlightedId = null;
+      const marker = mapCtx.markers[spotId];
+      if (!marker) return;
+
+      const isRouted = state.selectedIds.includes(spotId) && state.mapRouteMode !== "hide";
+      marker.setZIndexOffset(isRouted ? 700 : 100);
+      const pinEl = document.getElementById(`pin-el-${spotId}`);
+      if (pinEl) pinEl.classList.remove("is-highlighted");
+      marker.closeTooltip();
+    }
+
+    function locateSpotOnMap(spotId) {
+      const spot = SPOTS.find(s => s.id === spotId);
+      if (!spot) return;
+
+      if (window.innerWidth < 768 && state.mobileTab !== "map") {
+        setMobileTab("map", { skipInvalidate: true });
+      }
+
+      clearAllPinHighlights();
+      state.highlightedId = spotId;
+      renderAll({ fitMap: false });
+
+      if (mapCtx.map) {
+        setTimeout(() => {
+          mapCtx.map.invalidateSize();
+          mapCtx.map.setView([spot.lat, spot.lng], 11, { animate: true });
+          highlightPinOnMap(spotId, false);
+        }, 90);
+      }
+    }
+
+    function scrollToCard(spotId) {
+      const el = document.getElementById(`card-${spotId}`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function clearRadiusCircle() {
+      if (mapCtx.radiusCircle && mapCtx.map) {
+        mapCtx.map.removeLayer(mapCtx.radiusCircle);
+        mapCtx.radiusCircle = null;
+      }
+    }
+
+    // =========================================================================
+    // 12. 史跡詳細モーダル（ビジュアルヘッダー＋周辺5km/20km検索＋ホッピング遷移）
+    // =========================================================================
+    function openDetailModal(spotId, resetHistory = false, radiusKm = null) {
+      const spot = SPOTS.find(s => s.id === spotId);
+      if (!spot) return;
+
+      if (resetHistory) {
+        state.modalHistory = [];
+      } else if (state.currentModalId && state.currentModalId !== spotId) {
+        state.modalHistory.push(state.currentModalId);
+      }
+      state.currentModalId = spotId;
+
+      clearRadiusCircle();
+      setActiveHighlight(spotId);
+      if (mapCtx.markers[spotId] && mapCtx.map) {
+        mapCtx.map.panTo(mapCtx.markers[spotId].getLatLng(), { animate: true });
+      } else if (mapCtx.map) {
+        mapCtx.map.panTo([spot.lat, spot.lng], { animate: true });
+      }
+
+      let nearbySectionHtml = "";
+      if (radiusKm && mapCtx.map) {
+        mapCtx.radiusCircle = L.circle([spot.lat, spot.lng], {
+          radius: radiusKm * 1000,
+          color: "#0284c7",
+          weight: 2,
+          dashArray: "6, 6",
+          fillColor: "#38bdf8",
+          fillOpacity: 0.14
+        }).addTo(mapCtx.map);
+        mapCtx.map.fitBounds(mapCtx.radiusCircle.getBounds(), { padding: [32, 32], animate: true });
+
+        const nearbySpots = SPOTS
+          .filter(s => s.id !== spot.id)
+          .map(s => ({
+            ...s,
+            _dist: calcDistanceKm(spot.lat, spot.lng, s.lat, s.lng)
+          }))
+          .filter(s => s._dist <= radiusKm)
+          .sort((a, b) => a._dist - b._dist);
+
+        nearbySectionHtml = `
+          <div class="bg-sky-50/70 rounded-2xl p-3 border border-sky-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-sky-950">
+                半径 ${radiusKm}km 以内の周辺スポット（${nearbySpots.length}件・全時代横断）
+              </span>
+              <button type="button" onclick="openDetailModal('${spot.id}', false, null)"
+                class="text-[11px] font-bold text-sky-700 hover:underline cursor-pointer">
+                円を閉じる
+              </button>
+            </div>
+            ${nearbySpots.length === 0
+              ? `<p class="text-xs text-slate-500 py-1">この範囲内に登録された他の史跡はありません。「周辺20kmを検索」もお試しください。</p>`
+              : `<div class="flex flex-wrap gap-1.5">
+                  ${nearbySpots.map(ns => `
+                    <button type="button" onclick="openDetailModal('${ns.id}', false)"
+                      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-sky-600 text-xs font-bold text-slate-800 hover:text-white border border-sky-200 transition cursor-pointer">
+                      <span>↗ ${formatSpotName(ns)}</span>
+                      <span class="text-[10px] opacity-75">(${ns._dist.toFixed(1)}km)</span>
+                    </button>
+                  `).join("")}
+                </div>`
+            }
+          </div>
+        `;
+      }
+
+      const isSelected = state.selectedIds.includes(spot.id);
+      const orderIndex = state.selectedIds.indexOf(spot.id);
+      const meta = getCategoryMeta(spot.category);
+      const gmapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.lat + "," + spot.lng)}`;
+      const webSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(spot.name + " " + spot.prefecture + " 歴史")}`;
+
+      const wikiCleanTitle = cleanTitleForWikipedia(spot);
+      const wikiSearchUrl = `https://ja.wikipedia.org/wiki/${encodeURIComponent(wikiCleanTitle)}`;
+
+      const prevId = state.modalHistory.length > 0 ? state.modalHistory[state.modalHistory.length - 1] : null;
+      const prevSpot = prevId ? SPOTS.find(s => s.id === prevId) : null;
+      const backBarHtml = prevSpot ? `
+        <div class="px-4 py-2 bg-sky-50 border-b border-sky-100 flex items-center justify-between">
+          <button type="button" onclick="goBackModalHistory()"
+            class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 hover:text-sky-900 cursor-pointer">
+            <span>← 前の史跡に戻る（${prevSpot.name}）</span>
+          </button>
+          <span class="text-[10px] font-semibold text-sky-600">履歴: ${state.modalHistory.length}件</span>
+        </div>
+      ` : "";
+
+      const figuresHtml = (spot.figures || []).map(fig => `
+        <button type="button" onclick="filterByFigure('${fig}')"
+          class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-sky-50 hover:bg-sky-600 text-sky-800 hover:text-white border border-sky-200 transition cursor-pointer"
+          title="${fig}が関わる史跡に絞り込む">
+          <span>${formatLabel(fig)}</span>
+        </button>
+      `).join("");
+
+      const relatedSpots = (spot.relatedIds || [])
+        .map(id => SPOTS.find(s => s.id === id))
+        .filter(Boolean);
+
+      const sameFigureSpots = SPOTS.filter(s =>
+        s.id !== spot.id &&
+        !(spot.relatedIds || []).includes(s.id) &&
+        (s.figures || []).some(f => (spot.figures || []).includes(f))
+      ).slice(0, 5);
+
+      const relatedHtml = relatedSpots.map(rel => `
+        <button type="button" onclick="openDetailModal('${rel.id}', false)"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50/70 hover:bg-sky-600 text-xs font-bold text-slate-800 hover:text-white border border-sky-200 transition cursor-pointer">
+          <span>↗ ${formatSpotName(rel)}</span>
+          <span class="text-[10px] opacity-75">(${rel.prefecture.replace(/[県府都]/, "")})</span>
+        </button>
+      `).join("");
+
+      const sameFigureHtml = sameFigureSpots.map(rel => {
+        const sharedFigs = (rel.figures || []).filter(f => (spot.figures || []).includes(f));
+        return `
+          <button type="button" onclick="openDetailModal('${rel.id}', false)"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-50 hover:bg-sky-50 text-xs font-medium text-slate-700 hover:text-sky-800 border border-slate-200 hover:border-sky-300 transition cursor-pointer">
+            <span class="font-bold">${formatSpotName(rel)}</span>
+            <span class="text-[10px] text-sky-600">[${formatLabel(sharedFigs[0])}]</span>
+          </button>
+        `;
+      }).join("");
+
+      const formattedWhat = formatDescriptionText(spot.what);
+      const formattedHighlights = formatDescriptionText(spot.highlights || "");
+
+      const modalCard = document.getElementById("detail-modal-card");
+      modalCard.innerHTML = `
+        ${backBarHtml}
+
+        <div class="relative p-4 sm:p-5 pb-0">
+          ${renderThumbnailHtml(spot, true)}
+          <div class="mt-2.5 flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${meta.badge}">
+                <span class="w-2 h-2 rounded-full" style="background:${meta.pin}"></span>
+                ${formatLabel(spot.category)}
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200">
+                ${spot.region}・${spot.prefecture}
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">
+                ${formatLabel(spot.era)}（${spot.year}年）
+              </span>
+            </div>
+          </div>
+          <button type="button" onclick="closeDetailModal()" aria-label="閉じる"
+            class="absolute top-6 right-6 w-9 h-9 rounded-full bg-white/95 hover:bg-sky-50 text-slate-700 font-bold text-sm shadow-md border border-slate-200 flex items-center justify-center cursor-pointer">
+            ✕
+          </button>
+        </div>
+
+        <div class="p-4 sm:p-5 pt-2.5 overflow-y-auto clean-scroll space-y-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900">${formatSpotName(spot)}</h2>
+            ${spot.highlights ? `<p class="text-xs font-medium text-sky-800 mt-1">見どころ：${formattedHighlights}</p>` : ""}
+          </div>
+
+          <div class="bg-sky-50/70 rounded-2xl p-3.5 border border-sky-100">
+            <p class="description-body text-sm text-slate-800 leading-relaxed">${formattedWhat}</p>
+          </div>
+
+          <!-- 場所起点の周辺検索ボタン -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+            <span class="text-xs font-bold text-slate-700">
+              ${state.kidsMode ? "この<ruby>場所<rt>ばしょ</rt></ruby>の <ruby>近<rt>ちか</rt></ruby>くを さがす:" : "この場所の近くをまとめて調べる:"}
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="openDetailModal('${spot.id}', false, 5)"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${radiusKm === 5 ? "bg-sky-600 text-white border-sky-600" : "bg-white hover:bg-sky-500 text-sky-700 hover:text-white border-sky-300"}">
+                周辺 5km を検索
+              </button>
+              <button type="button" onclick="openDetailModal('${spot.id}', false, 20)"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${radiusKm === 20 ? "bg-sky-600 text-white border-sky-600" : "bg-white hover:bg-sky-500 text-sky-700 hover:text-white border-sky-300"}">
+                周辺 20km を検索
+              </button>
+            </div>
+          </div>
+
+          ${nearbySectionHtml}
+
+          <!-- 関係人物（クリックで人物絞り込み） -->
+          <div>
+            <h3 class="text-xs font-bold text-slate-500 mb-1.5">
+              ${state.kidsMode ? "<ruby>関係<rt>かんけい</rt></ruby><ruby>人物<rt>じんぶつ</rt></ruby>（おすと その<ruby>人<rt>ひと</rt></ruby>の <ruby>史跡<rt>しせき</rt></ruby>に しぼりこむよ）" : "関係人物（クリックで該当史跡に絞り込み）"}
+            </h3>
+            <div class="flex flex-wrap gap-1.5">${figuresHtml}</div>
+          </div>
+
+          <!-- 関連する史跡へホッピング -->
+          ${relatedHtml ? `
+            <div>
+              <h3 class="text-xs font-bold text-slate-500 mb-1.5">
+                ${state.kidsMode ? "<ruby>関連<rt>かんれん</rt></ruby>する <ruby>史跡<rt>しせき</rt></ruby>へ 移動" : "関連する史跡へ移動"}
+              </h3>
+              <div class="flex flex-wrap gap-1.5">${relatedHtml}</div>
+            </div>
+          ` : ""}
+
+          <!-- 同じ人物が関わる他の史跡 -->
+          ${sameFigureHtml ? `
+            <div>
+              <h3 class="text-xs font-bold text-slate-500 mb-1.5">
+                ${state.kidsMode ? "<ruby>同<rt>おな</rt></ruby>じ <ruby>人物<rt>じんぶつ</rt></ruby>が かかわる ほかの <ruby>史跡<rt>しせき</rt></ruby>" : "同じ人物が関わる他の史跡"}
+              </h3>
+              <div class="flex flex-wrap gap-1.5">${sameFigureHtml}</div>
+            </div>
+          ` : ""}
+        </div>
+
+        <div class="p-3.5 sm:p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onclick="toggleTrayFromModal('${spot.id}')"
+            class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+              isSelected
+                ? "bg-orange-500 text-white hover:bg-orange-600 shadow-xs"
+                : "bg-white hover:bg-orange-50 text-orange-700 border border-orange-300"
+            }">
+            ${isSelected ? `✓ ルートに追加済み（#${orderIndex + 1}）` : "+ 行きたいルートに追加"}
+          </button>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <a href="${wikiSearchUrl}" target="_blank" rel="noopener noreferrer"
+              title="Wikipedia「${wikiCleanTitle}」を開く"
+              class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold transition">
+              Wikipedia (${wikiCleanTitle}) ↗
+            </a>
+            <a href="${webSearchUrl}" target="_blank" rel="noopener noreferrer"
+              class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold transition">
+              Google検索 ↗
+            </a>
+            <a href="${gmapUrl}" target="_blank" rel="noopener noreferrer"
+              class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs transition">
+              Googleマップ ↗
+            </a>
+          </div>
+        </div>
+      `;
+
+      const modal = document.getElementById("detail-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function goBackModalHistory() {
+      if (state.modalHistory.length === 0) return;
+      const prevId = state.modalHistory.pop();
+      state.currentModalId = null;
+      openDetailModal(prevId, false);
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById("detail-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      state.modalHistory = [];
+      state.currentModalId = null;
+      clearRadiusCircle();
+      clearAllPinHighlights();
+      renderSpotList(getDisplaySpots());
+    }
+
+    function toggleTrayFromModal(spotId) {
+      toggleTrayItem(spotId);
+      const current = state.currentModalId;
+      state.currentModalId = null;
+      openDetailModal(current, false);
+    }
+
+    // =========================================================================
+    // 13. 行きたい候補ルートトレイ（直接順番入替◀▶・直接クリア）＆ 保存比較モーダル
+    // =========================================================================
+    function toggleTrayItem(spotId) {
+      const idx = state.selectedIds.indexOf(spotId);
+      if (idx === -1) {
+        state.selectedIds.push(spotId);
+      } else {
+        state.selectedIds.splice(idx, 1);
+      }
+      renderAll({ fitMap: false });
+    }
+
+    function moveTrayItem(index, delta) {
+      const next = index + delta;
+      if (next < 0 || next >= state.selectedIds.length) return;
+      const copy = [...state.selectedIds];
+      const [moved] = copy.splice(index, 1);
+      copy.splice(next, 0, moved);
+      state.selectedIds = copy;
+      renderAll({ fitMap: false });
+    }
+
+    function renderTray() {
+      const container = document.getElementById("tray-list");
+      const badge = document.getElementById("tray-count-badge");
+      const distBadge = document.getElementById("tray-distance-badge");
+      const routeBtn = document.getElementById("open-route-btn");
+      const clearBtn = document.getElementById("tray-clear-btn");
+
+      const count = state.selectedIds.length;
+      const totalKm = calcTotalRouteDistanceKm(state.selectedIds);
+      badge.textContent = `${count}件`;
+      distBadge.textContent = count >= 2 ? `直線合計 約${totalKm.toFixed(1)}km` : "";
+      routeBtn.disabled = count < 2;
+      if (clearBtn) clearBtn.disabled = count === 0;
+
+      if (count === 0) {
+        container.innerHTML = `
+          <span class="text-xs text-slate-400 py-1">
+            カードの「+ 行きたい」を押すか、「詳細編集・保存比較」から保存済みプランを読み込めます
+          </span>
+        `;
+        return;
+      }
+
+      container.innerHTML = state.selectedIds.map((id, idx) => {
+        const spot = SPOTS.find(s => s.id === id);
+        if (!spot) return "";
+        return `
+          <div class="shrink-0 inline-flex items-center gap-1 pl-1.5 pr-1.5 py-1 rounded-xl bg-orange-50 border border-orange-200 text-xs">
+            <span class="w-5 h-5 rounded-full bg-orange-500 text-white text-[11px] font-bold flex items-center justify-center">
+              ${idx + 1}
+            </span>
+            <button type="button" onclick="locateSpotOnMap('${spot.id}')" title="地図でこの拠点を見る"
+              class="font-bold text-slate-800 hover:text-orange-700 px-0.5 cursor-pointer">
+              ${spot.name}
+            </button>
+            <div class="inline-flex items-center gap-0.5 ml-0.5">
+              <button type="button" onclick="moveTrayItem(${idx}, -1)" ${idx === 0 ? "disabled" : ""}
+                title="順番をひとつ前へ"
+                class="w-5 h-5 rounded-md bg-white hover:bg-orange-100 text-slate-700 text-[10px] font-bold border border-orange-200 disabled:opacity-30 cursor-pointer flex items-center justify-center">
+                ◀
+              </button>
+              <button type="button" onclick="moveTrayItem(${idx}, 1)" ${idx === count - 1 ? "disabled" : ""}
+                title="順番をひとつ後ろへ"
+                class="w-5 h-5 rounded-md bg-white hover:bg-orange-100 text-slate-700 text-[10px] font-bold border border-orange-200 disabled:opacity-30 cursor-pointer flex items-center justify-center">
+                ▶
+              </button>
+              <button type="button" onclick="toggleTrayItem('${spot.id}')"
+                title="ルートから外す"
+                class="w-5 h-5 rounded-md bg-white hover:bg-rose-50 text-rose-500 text-[10px] font-bold border border-orange-200 cursor-pointer flex items-center justify-center">
+                ✕
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    let pendingConfirmAction = null;
+
+    function openConfirmDialog(title, text, onConfirm) {
+      document.getElementById("confirm-modal-title").textContent = title;
+      document.getElementById("confirm-modal-text").textContent = text;
+      pendingConfirmAction = onConfirm;
+      const modal = document.getElementById("confirm-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeConfirmDialog() {
+      const modal = document.getElementById("confirm-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      pendingConfirmAction = null;
+    }
+
+    function openRouteEditorModal() {
+      renderRouteEditorContent();
+      const modal = document.getElementById("route-editor-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeRouteEditorModal() {
+      const modal = document.getElementById("route-editor-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function renderRouteEditorContent() {
+      const card = document.getElementById("route-editor-card");
+      const activeSpots = state.selectedIds
+        .map(id => SPOTS.find(s => s.id === id))
+        .filter(Boolean);
+      const totalKm = calcTotalRouteDistanceKm(state.selectedIds);
+
+      const currentListHtml = activeSpots.length === 0
+        ? `<div class="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            現在選択されているスポットはありません。下の保存済みパターンから読み込むか、一覧から「+ 行きたい」を追加してください。
+          </div>`
+        : activeSpots.map((spot, idx) => {
+            const legKm = idx < activeSpots.length - 1
+              ? calcDistanceKm(spot.lat, spot.lng, activeSpots[idx + 1].lat, activeSpots[idx + 1].lng)
+              : null;
+
+            return `
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-orange-200 shadow-2xs">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-6 h-6 shrink-0 rounded-full bg-orange-500 text-white text-xs font-bold flex items-center justify-center">
+                      ${idx + 1}
+                    </span>
+                    <div class="min-w-0">
+                      <div class="text-xs sm:text-sm font-bold text-slate-900 truncate">${spot.name}</div>
+                      <div class="text-[11px] text-slate-500">${spot.prefecture} ／ ${spot.category}</div>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="editorMoveItem(${idx}, -1)" ${idx === 0 ? "disabled" : ""}
+                      class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-orange-100 text-slate-700 text-xs font-bold disabled:opacity-30 cursor-pointer" title="ひとつ上へ">
+                      ↑
+                    </button>
+                    <button type="button" onclick="editorMoveItem(${idx}, 1)" ${idx === activeSpots.length - 1 ? "disabled" : ""}
+                      class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-orange-100 text-slate-700 text-xs font-bold disabled:opacity-30 cursor-pointer" title="ひとつ下へ">
+                      ↓
+                    </button>
+                    <button type="button" onclick="editorRemoveItem('${spot.id}')"
+                      class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold cursor-pointer" title="削除">
+                      削除
+                    </button>
+                  </div>
+                </div>
+                ${legKm !== null ? `
+                  <div class="pl-8 text-[10px] font-semibold text-slate-400">
+                    ↓ 直線距離 約 ${legKm.toFixed(1)} km
+                  </div>
+                ` : ""}
+              </div>
+            `;
+          }).join("");
+
+      const savedPlansHtml = state.savedPlans.length === 0
+        ? `<p class="text-xs text-slate-400 py-3 text-center">保存済みのパターンはまだありません。</p>`
+        : state.savedPlans.map(plan => {
+            const pSpots = plan.ids.map(id => SPOTS.find(s => s.id === id)).filter(Boolean);
+            const pDist = calcTotalRouteDistanceKm(plan.ids);
+            const routePreview = pSpots.map((s, i) => `${i + 1}.${s.name}`).join(" → ");
+            const isSameAsCurrent = JSON.stringify(plan.ids) === JSON.stringify(state.selectedIds);
+
+            return `
+              <div class="p-3 rounded-xl border ${isSameAsCurrent ? "border-sky-400 bg-sky-50/60" : "border-slate-200 bg-white"} space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs sm:text-sm font-bold text-slate-900">${plan.name}</span>
+                      ${isSameAsCurrent ? `<span class="text-[10px] font-bold bg-sky-600 text-white px-2 py-0.5 rounded-full">現在表示中</span>` : ""}
+                    </div>
+                    <div class="text-[11px] font-semibold text-slate-500 mt-0.5">
+                      経由地: <strong class="text-slate-800">${pSpots.length}ヶ所</strong> ／ 直線総距離: <strong class="text-orange-600">約${pDist.toFixed(1)}km</strong>（${plan.createdAt}）
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="loadSavedPlan('${plan.id}')"
+                      class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition cursor-pointer">
+                      このルートを読込
+                    </button>
+                    <button type="button" onclick="deleteSavedPlan('${plan.id}')"
+                      class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-xs font-bold transition cursor-pointer">
+                      削除
+                    </button>
+                  </div>
+                </div>
+                <div class="text-[11px] text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">
+                  ${routePreview || "（スポットなし）"}
+                </div>
+              </div>
+            `;
+          }).join("");
+
+      card.innerHTML = `
+        <div class="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">行きたい場所の経路編集 ＆ パターン保存・比較</h2>
+            <p class="text-[11px] text-slate-500">順番の入れ替え・区間距離の確認・別案パターンの保存と切り替えが行えます</p>
+          </div>
+          <button type="button" onclick="closeRouteEditorModal()"
+            class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center cursor-pointer">
+            ✕
+          </button>
+        </div>
+
+        <div class="p-4 sm:p-5 overflow-y-auto clean-scroll space-y-5">
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-orange-700 bg-orange-100 px-2.5 py-1 rounded-full">
+                  現在の候補ルート（${activeSpots.length}ヶ所）
+                </span>
+                <span class="text-xs font-bold text-slate-700">
+                  総直線距離: 約 ${totalKm.toFixed(1)} km
+                </span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="exportRouteMyMapsCsv()" ${activeSpots.length === 0 ? "disabled" : ""}
+                  class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold disabled:opacity-40 cursor-pointer">
+                  マイマップ用CSV出力
+                </button>
+                <button type="button" onclick="editorClearAll()" ${activeSpots.length === 0 ? "disabled" : ""}
+                  class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-xs font-bold disabled:opacity-40 cursor-pointer">
+                  すべてクリア
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              ${currentListHtml}
+            </div>
+
+            <div class="pt-2 flex flex-col sm:flex-row gap-2">
+              <input id="plan-name-input" type="text" placeholder="プラン名を入力（例：1日目 熊本市内集中コース）"
+                class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <button type="button" onclick="saveCurrentAsPlan()" ${activeSpots.length === 0 ? "disabled" : ""}
+                class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold shadow-xs disabled:opacity-40 cursor-pointer">
+                この経路パターンを保存
+              </button>
+            </div>
+          </div>
+
+          <hr class="border-slate-200">
+
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs sm:text-sm font-bold text-slate-900">
+                保存済みルートパターンの比較（${state.savedPlans.length}件）
+              </h3>
+              <span class="text-[11px] text-slate-400">※ブラウザ内に自動保存されます</span>
+            </div>
+            <div class="space-y-2">
+              ${savedPlansHtml}
+            </div>
+          </div>
+        </div>
+
+        <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+          <button type="button" onclick="closeRouteEditorModal()"
+            class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer">
+            閉じる
+          </button>
+          <button type="button" onclick="openGoogleMapsRoute()" ${activeSpots.length < 2 ? "disabled" : ""}
+            class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs disabled:opacity-40 cursor-pointer">
+            この順番でGoogleマップ経路検索 ↗
+          </button>
+        </div>
+      `;
+    }
+
+    function editorMoveItem(index, delta) {
+      moveTrayItem(index, delta);
+      renderRouteEditorContent();
+    }
+
+    function editorRemoveItem(spotId) {
+      toggleTrayItem(spotId);
+      renderRouteEditorContent();
+    }
+
+    function editorClearAll() {
+      state.selectedIds = [];
+      renderAll({ fitMap: false });
+      renderRouteEditorContent();
+      showToast("候補ルートをクリアしました");
+    }
+
+    function saveCurrentAsPlan() {
+      if (state.selectedIds.length === 0) return;
+      const input = document.getElementById("plan-name-input");
+      const rawName = input ? input.value.trim() : "";
+      const defaultName = `プラン${state.savedPlans.length + 1}（${state.selectedIds.length}ヶ所）`;
+      const planName = rawName || defaultName;
+
+      const today = new Date();
+      const dateStr = `${today.getMonth() + 1}/${today.getDate()}`;
+
+      state.savedPlans.unshift({
+        id: "plan_" + Date.now(),
+        name: planName,
+        ids: [...state.selectedIds],
+        createdAt: dateStr
+      });
+
+      persistSavedPlans();
+      renderRouteEditorContent();
+      showToast(`「${planName}」を保存しました`);
+    }
+
+    function loadSavedPlan(planId) {
+      const plan = state.savedPlans.find(p => p.id === planId);
+      if (!plan) return;
+      state.selectedIds = [...plan.ids];
+      renderAll({ fitMap: true });
+      renderRouteEditorContent();
+      showToast(`「${plan.name}」を読み込みました`);
+    }
+
+    function deleteSavedPlan(planId) {
+      state.savedPlans = state.savedPlans.filter(p => p.id !== planId);
+      persistSavedPlans();
+      renderRouteEditorContent();
+      showToast("保存済みパターンを削除しました");
+    }
+
+    function openGoogleMapsRoute() {
+      const spots = state.selectedIds
+        .slice(0, 10)
+        .map(id => SPOTS.find(s => s.id === id))
+        .filter(Boolean);
+
+      if (spots.length < 2) {
+        showToast("経路検索には2件以上の候補を選んでください");
+        return;
+      }
+
+      const origin = encodeURIComponent(`${spots[0].lat},${spots[0].lng}`);
+      const destination = encodeURIComponent(`${spots[spots.length - 1].lat},${spots[spots.length - 1].lng}`);
+      const waypoints = spots
+        .slice(1, -1)
+        .map(s => encodeURIComponent(`${s.lat},${s.lng}`))
+        .join("|");
+
+      let url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&travelmode=driving`;
+      if (waypoints) url += `&waypoints=${waypoints}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    // =========================================================================
+    // 14. Googleマイマップ最適化CSV出力（行きたい候補ルートの必要項目のみ出力）
+    // =========================================================================
+    function exportRouteMyMapsCsv() {
+      const routeSpots = state.selectedIds
+        .map(id => SPOTS.find(s => s.id === id))
+        .filter(Boolean);
+
+      if (routeSpots.length === 0) {
+        showToast("行きたい候補ルートに1件以上スポットを追加してから出力してください");
+        return;
+      }
+
+      const headers = ["順番", "名称", "緯度", "経度", "種別", "時代", "備考"];
+      const escapeCsv = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+
+      const rows = routeSpots.map((s, idx) => {
+        const figuresText = (s.figures || []).length > 0 ? `【関係人物】${s.figures.join("・")} ` : "";
+        const noteText = `${figuresText}${s.what}`;
+        return [
+          idx + 1,
+          s.name,
+          s.lat,
+          s.lng,
+          s.category,
+          `${s.era}（${s.year}年）`,
+          noteText
+        ].map(escapeCsv).join(",");
+      });
+
+      const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\r\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `mymaps_route_v2_8_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`候補ルート（${routeSpots.length}件）をGoogleマイマップ用CSVで出力しました`);
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-message").textContent = message;
+      toast.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+      }, 2400);
+    }
+  </script>
+</body>
+</html>

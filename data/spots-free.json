@@ -1,0 +1,598 @@
+{
+  "version": "2.9-dev-test",
+  "tier": "free",
+  "pack": "城郭テスト版",
+  "count": 23,
+  "spots": [
+    {
+      "id": "kyus_01",
+      "name": "熊本城",
+      "yomi": "くまもとじょう",
+      "region": "九州・沖縄",
+      "prefecture": "熊本県",
+      "era": "江戸初期",
+      "category": "城郭",
+      "year": 1601,
+      "lat": 32.8061,
+      "lng": 130.7058,
+      "highlights": "武者返しの高石垣・天守閣・本丸御殿",
+      "figures": [
+        "加藤清正",
+        "細川忠利",
+        "細川忠興",
+        "西郷隆盛"
+      ],
+      "wikipediaTitle": "熊本城",
+      "relatedIds": [
+        "kyus_02",
+        "kyus_03",
+        "kyus_04"
+      ],
+      "what": "加藤清正が1601年より築いた日本屈指の堅城。高石垣「武者返し」を備え、1632年には細川忠利が入城。幕末・西南戦争では西郷隆盛率いる薩軍の包囲を耐え抜いた。",
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Kumamoto_Castle_05n3200.jpg/640px-Kumamoto_Castle_05n3200.jpg"
+    },
+    {
+      "id": "kyus_05",
+      "name": "小倉城",
+      "yomi": "こくらじょう",
+      "region": "九州・沖縄",
+      "prefecture": "福岡県",
+      "era": "江戸初期",
+      "category": "城郭",
+      "year": 1602,
+      "lat": 33.8847,
+      "lng": 130.8744,
+      "highlights": "唐造り天守・勝山公園・宮本武蔵ゆかりの地",
+      "figures": [
+        "細川忠興",
+        "細川忠利",
+        "細川ガラシャ"
+      ],
+      "wikipediaTitle": "小倉城",
+      "relatedIds": [
+        "kyus_02",
+        "kyus_01",
+        "kyus_06"
+      ],
+      "what": "関ヶ原の戦い後に豊前へ入った細川忠興が1602年より築いた城。「唐造り」の天守を備え、細川家は1632年にここから熊本へ転封した。",
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Kokura_Castle_201905.jpg/640px-Kokura_Castle_201905.jpg"
+    },
+    {
+      "id": "kyus_06",
+      "name": "福岡城跡",
+      "yomi": "ふくおかじょうあと",
+      "region": "九州・沖縄",
+      "prefecture": "福岡県",
+      "era": "江戸初期",
+      "category": "城郭",
+      "year": 1601,
+      "lat": 33.5844,
+      "lng": 130.3828,
+      "highlights": "天守台・多聞櫓・舞鶴公園の石垣群",
+      "figures": [
+        "黒田長政",
+        "黒田官兵衛"
+      ],
+      "wikipediaTitle": "福岡城",
+      "relatedIds": [
+        "kyus_07",
+        "kans_02",
+        "chub_05"
+      ],
+      "what": "関ヶ原の戦功で筑前52万石を得た黒田長政が、築城の名手である父・黒田官兵衛（如水）とともに1601年より築いた大規模平山城跡。",
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Fukuoka_Castle_Tamon_Yagura_2016.jpg/640px-Fukuoka_Castle_Tamon_Yagura_2016.jpg"
+    },
+    {
+      "id": "kyus_10",
+      "name": "名護屋城跡",
+      "yomi": "なごやじょうあと",
+      "region": "九州・沖縄",
+      "prefecture": "佐賀県",
+      "era": "安土桃山",
+      "category": "城郭",
+      "year": 1591,
+      "lat": 33.5289,
+      "lng": 129.8692,
+      "highlights": "本丸天守台・玄界灘の展望・全国大名陣跡群",
+      "figures": [
+        "豊臣秀吉",
+        "加藤清正",
+        "黒田官兵衛",
+        "伊達政宗",
+        "徳川家康"
+      ],
+      "wikipediaTitle": "名護屋城",
+      "relatedIds": [
+        "kans_01",
+        "kyus_01",
+        "kyus_06"
+      ],
+      "what": "豊臣秀吉が朝鮮出兵（文禄・慶長の役）の前線基地としてわずか5ヶ月で築かせた巨大城郭跡。周辺に徳川家康・伊達政宗ら130以上の大名陣跡が点在する。",
+      "imageUrl": ""
+    },
+    {
+      "id": "chug_03",
+      "name": "郡山城跡（吉田郡山城）",
+      "yomi": "よしだこおりやまじょうあと",
+      "region": "中国",
+      "prefecture": "広島県",
+      "era": "戦国",
+      "category": "城郭",
+      "year": 1540,
+      "lat": 34.6744,
+      "lng": 132.7103,
+      "highlights": "毛利元就の墓所・本丸跡・山城の曲輪群",
+      "figures": [
+        "毛利元就",
+        "毛利輝元",
+        "小早川隆景"
+      ],
+      "wikipediaTitle": "吉田郡山城",
+      "relatedIds": [
+        "chug_02",
+        "chug_01"
+      ],
+      "what": "戦国初期〜中期に毛利元就が本拠とした山城跡。1540年の郡山合戦では尼子氏の攻撃を撃退し、一地方領主から中国地方の覇者へと飛躍した。",
+      "imageUrl": ""
+    },
+    {
+      "id": "shik_01",
+      "name": "高知城",
+      "yomi": "こうちじょう",
+      "region": "四国",
+      "prefecture": "高知県",
+      "era": "江戸初期",
+      "category": "城郭",
+      "year": 1601,
+      "lat": 33.5608,
+      "lng": 133.5314,
+      "highlights": "天守と本丸御殿が現存・追手門・山内一豊ゆかり",
+      "figures": [
+        "山内一豊",
+        "坂本龍馬",
+        "長宗我部元親"
+      ],
+      "wikipediaTitle": "高知城",
+      "relatedIds": [
+        "kans_04",
+        "chug_01",
+        "shik_02"
+      ],
+      "what": "関ヶ原後に土佐一国を得た山内一豊が築き、日本で唯一、天守と本丸御殿の両方が現存する城。幕末には坂本龍馬ら土佐勤王党の時代を見守った。",
+      "imageUrl": ""
+    },
+    {
+      "id": "shik_02",
+      "name": "松山城",
+      "yomi": "まつやまじょう",
+      "region": "四国",
+      "prefecture": "愛媛県",
+      "era": "江戸初期",
+      "category": "城郭",
+      "year": 1602,
+      "lat": 33.8456,
+      "lng": 132.7656,
+      "highlights": "現存12天守・登り石垣・加藤嘉明の築城",
+      "figures": [
+        "加藤嘉明",
+        "徳川家康"
+      ],
+      "wikipediaTitle": "松山城 (伊予国)",
+      "relatedIds": [
+        "shik_01",
+        "chub_05"
+      ],
+      "what": "賤ヶ岳の七本槍のひとり加藤嘉明が1602年より築いた連立式平山城。全国に12しかない現存天守のひとつであり、21棟が重要文化財に指定されている。",
+      "imageUrl": ""
+    },
+    {
+      "id": "kans_01",
+      "name": "大坂城（大阪城）",
+      "yomi": "おおさかじょう",
+      "region": "近畿",
+      "prefecture": "大阪府",
+      "era": "安土桃山",
+      "category": "城郭",
+      "year": 1583,
+      "lat": 34.6873,
+      "lng": 135.5262,
+      "highlights": "巨石の石垣・天守閣・大坂冬の陣／夏の陣の舞台",
+      "figures": [
+        "豊臣秀吉",
+        "徳川家康",
+        "真田幸村",
+        "加藤清正",
+        "細川忠興"
+      ],
+      "wikipediaTitle": "大坂城",
+      "relatedIds": [
+        "kans_02",
+        "chub_05",
+        "kyus_01",
+        "kans_06"
+      ],
+      "what": "豊臣秀吉が天下統一の本拠として築き、大坂の陣の舞台となった巨城。徳川幕府による再築でも高石垣の多くを加藤清正ら西国大名が担った。",
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Osaka_Castle_03bs3200.jpg/640px-Osaka_Castle_03bs3200.jpg"
+    },
+    {
+      "id": "kans_02",
+      "name": "姫路城",
+      "yomi": "ひめじじょう",
+      "region": "近畿",
+      "prefecture": "兵庫県",
+      "era": "江戸初期",
+      "category": "城郭",
+      "year": 1609,
+      "lat": 34.8394,
+      "lng": 134.6939,
+      "highlights": "白漆喰の連立式天守・西の丸・千姫ゆかりの城",
+      "figures": [
+        "黒田官兵衛",
+        "豊臣秀吉",
+        "池田輝政"
+      ],
+      "wikipediaTitle": "姫路城",
+      "relatedIds": [
+        "kans_01",
+        "kyus_06"
+      ],
+      "what": "黒田官兵衛が居城として豊臣秀吉に献上し、関ヶ原の戦い後に池田輝政が現在の白漆喰総塗籠の連立式天守群へと大改修した世界遺産。",
+      "imageUrl": ""
+    },
+    {
+      "id": "kans_03",
+      "name": "二条城",
+      "yomi": "にじょうじょう",
+      "region": "近畿",
+      "prefecture": "京都府",
+      "era": "幕末・維新",
+      "category": "城郭",
+      "year": 1867,
+      "lat": 35.0142,
+      "lng": 135.7482,
+      "highlights": "二の丸御殿・大政奉還の舞台・鶯張りの廊下",
+      "figures": [
+        "徳川家康",
+        "徳川慶喜"
+      ],
+      "wikipediaTitle": "二条城",
+      "relatedIds": [
+        "kans_04",
+        "kant_03",
+        "kans_07"
+      ],
+      "what": "1603年に徳川家康が京都御所の守護と上洛時の宿泊所として築き、1867年には15代将軍・徳川慶喜が二の丸御殿で大政奉還を表明した歴史の舞台。",
+      "imageUrl": ""
+    },
+    {
+      "id": "kans_05",
+      "name": "安土城跡",
+      "yomi": "あづちじょうあと",
+      "region": "近畿",
+      "prefecture": "滋賀県",
+      "era": "安土桃山",
+      "category": "城郭",
+      "year": 1576,
+      "lat": 35.1561,
+      "lng": 136.1394,
+      "highlights": "天主跡・大手道・織田信長の天下布武の拠点",
+      "figures": [
+        "織田信長",
+        "明智光秀",
+        "豊臣秀吉"
+      ],
+      "wikipediaTitle": "安土城",
+      "relatedIds": [
+        "chub_04",
+        "kans_07",
+        "kans_08"
+      ],
+      "what": "織田信長が1576年に築いた日本初の本格的な高層天守を持つ城郭跡。本能寺の変の直後に焼失したが、壮大な石垣と大手道が往時を偲ばせる。",
+      "imageUrl": ""
+    },
+    {
+      "id": "kans_08",
+      "name": "彦根城",
+      "yomi": "ひこねじょう",
+      "region": "近畿",
+      "prefecture": "滋賀県",
+      "era": "江戸初期",
+      "category": "城郭",
+      "year": 1622,
+      "lat": 35.2764,
+      "lng": 136.2517,
+      "highlights": "国宝天守・玄宮園・井伊直政ゆかりの赤備え",
+      "figures": [
+        "井伊直政",
+        "徳川家康",
+        "石田三成"
+      ],
+      "wikipediaTitle": "彦根城",
+      "relatedIds": [
+        "chub_05",
+        "kans_05"
+      ],
+      "what": "関ヶ原の戦功で石田三成の佐和山城を与えられた井伊直政の遺志を継ぎ、井伊家が築いた国宝現存天守の名城。",
+      "imageUrl": ""
+    },
+    {
+      "id": "chub_01",
+      "name": "金沢城",
+      "yomi": "かなざわじょう",
+      "region": "中部・北陸",
+      "prefecture": "石川県",
+      "era": "安土桃山",
+      "category": "城郭",
+      "year": 1583,
+      "lat": 36.5658,
+      "lng": 136.6597,
+      "highlights": "石川門・菱櫓・五十間長屋・加賀百万石の城郭",
+      "figures": [
+        "前田利家",
+        "佐々成政",
+        "細川忠興"
+      ],
+      "wikipediaTitle": "金沢城",
+      "relatedIds": [
+        "chub_02",
+        "kyus_05",
+        "chub_07"
+      ],
+      "what": "前田利家が入城して以来、加賀百万石の居城として栄えた名城。鉛瓦の屋根や白漆喰の海鼠壁など、北陸ならではの精緻な城郭建築が残る。",
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Kanazawa_Castle_Ishikawa-mon_2015.jpg/640px-Kanazawa_Castle_Ishikawa-mon_2015.jpg"
+    },
+    {
+      "id": "chub_07",
+      "name": "高岡城跡（高岡古城公園）",
+      "yomi": "たかおかじょうあと",
+      "region": "中部・北陸",
+      "prefecture": "富山県",
+      "era": "江戸初期",
+      "category": "城郭",
+      "year": 1609,
+      "lat": 36.7486,
+      "lng": 137.0206,
+      "highlights": "高山右近の縄張り・広大な水堀・前田利長の隠居城",
+      "figures": [
+        "前田利長",
+        "高山右近",
+        "前田利家"
+      ],
+      "wikipediaTitle": "高岡城",
+      "relatedIds": [
+        "chub_01",
+        "kans_01"
+      ],
+      "what": "加賀藩2代藩主・前田利長が1609年に隠居城として築いた平城跡。築城の名手・高山右近による精巧な水堀の縄張りがほぼ当時のまま残されている。",
+      "imageUrl": ""
+    },
+    {
+      "id": "chub_04",
+      "name": "岐阜城（稲葉山城）",
+      "yomi": "ぎふじょう",
+      "region": "中部・北陸",
+      "prefecture": "岐阜県",
+      "era": "戦国",
+      "category": "城郭",
+      "year": 1567,
+      "lat": 35.4339,
+      "lng": 136.7822,
+      "highlights": "金華山頂天守・濃尾平野の展望・信長居館跡",
+      "figures": [
+        "斎藤道三",
+        "織田信長",
+        "明智光秀"
+      ],
+      "wikipediaTitle": "岐阜城",
+      "relatedIds": [
+        "chub_05",
+        "chub_02"
+      ],
+      "what": "斎藤道三の居城を1567年に織田信長が攻略し、「井の口」から「岐阜」へ改名して天下布武の拠点とした金華山頂の山城。",
+      "imageUrl": ""
+    },
+    {
+      "id": "chub_06",
+      "name": "上田城跡",
+      "yomi": "うえだじょうあと",
+      "region": "中部・北陸",
+      "prefecture": "長野県",
+      "era": "戦国",
+      "category": "城郭",
+      "year": 1583,
+      "lat": 36.4042,
+      "lng": 138.2442,
+      "highlights": "真田石・東虎口櫓門・二度徳川軍を撃退した堅城",
+      "figures": [
+        "真田昌幸",
+        "真田幸村",
+        "徳川秀忠"
+      ],
+      "wikipediaTitle": "上田城",
+      "relatedIds": [
+        "kans_06",
+        "chub_05"
+      ],
+      "what": "真田昌幸が1583年に築き、第一次・第二次上田合戦で二度にわたり徳川大軍を撃退した不落の名城。真田幸村（信繁）の父子の智略が光る。",
+      "imageUrl": ""
+    },
+    {
+      "id": "kant_01",
+      "name": "小田原城",
+      "yomi": "おだわらじょう",
+      "region": "関東",
+      "prefecture": "神奈川県",
+      "era": "戦国",
+      "category": "城郭",
+      "year": 1561,
+      "lat": 35.2508,
+      "lng": 139.1536,
+      "highlights": "天守閣・総構え土塁・北条五代ゆかりの堅城",
+      "figures": [
+        "北条氏康",
+        "上杉謙信",
+        "武田信玄",
+        "豊臣秀吉"
+      ],
+      "wikipediaTitle": "小田原城",
+      "relatedIds": [
+        "kant_03",
+        "toho_02",
+        "kant_04"
+      ],
+      "what": "戦国大名・後北条氏五代の本拠地。上杉謙信や武田信玄の猛攻を退けた総構えの堅城で、1590年に豊臣秀吉の小田原征伐の舞台となった。",
+      "imageUrl": ""
+    },
+    {
+      "id": "kant_03",
+      "name": "江戸城跡（皇居東御苑）",
+      "yomi": "えどじょうあと",
+      "region": "関東",
+      "prefecture": "東京都",
+      "era": "幕末・維新",
+      "category": "城郭",
+      "year": 1868,
+      "lat": 35.6852,
+      "lng": 139.7528,
+      "highlights": "天守台・富士見櫓・松の廊下跡・無血開城の歴史",
+      "figures": [
+        "太田道灌",
+        "徳川家康",
+        "勝海舟",
+        "西郷隆盛"
+      ],
+      "wikipediaTitle": "江戸城",
+      "relatedIds": [
+        "kant_01",
+        "kans_03",
+        "kant_05"
+      ],
+      "what": "太田道灌が築き、徳川家康が天下普請で日本最大の巨城へと拡張。幕末の1868年には勝海舟と西郷隆盛の会談により無血開城が実現した。",
+      "imageUrl": ""
+    },
+    {
+      "id": "kant_04",
+      "name": "忍城跡",
+      "yomi": "おしじょうあと",
+      "region": "関東",
+      "prefecture": "埼玉県",
+      "era": "安土桃山",
+      "category": "城郭",
+      "year": 1590,
+      "lat": 36.1378,
+      "lng": 139.4533,
+      "highlights": "御三階櫓・水攻めに耐えた「浮き城」・成田長親",
+      "figures": [
+        "石田三成",
+        "豊臣秀吉",
+        "北条氏康"
+      ],
+      "wikipediaTitle": "忍城",
+      "relatedIds": [
+        "kant_01",
+        "chub_05"
+      ],
+      "what": "1590年の小田原征伐において、石田三成率いる2万の大軍による水攻めを耐え抜き「浮き城」と称えられた関東屈指の名城。",
+      "imageUrl": ""
+    },
+    {
+      "id": "toho_02",
+      "name": "仙台城跡（青葉城）",
+      "yomi": "せんだいじょうあと",
+      "region": "北海道・東北",
+      "prefecture": "宮城県",
+      "era": "江戸初期",
+      "category": "城郭",
+      "year": 1601,
+      "lat": 38.2528,
+      "lng": 140.8558,
+      "highlights": "伊達政宗騎馬像・本丸跡・青葉山断崖の眺望",
+      "figures": [
+        "伊達政宗",
+        "片倉小十郎"
+      ],
+      "wikipediaTitle": "仙台城",
+      "relatedIds": [
+        "kant_01",
+        "kant_03",
+        "toho_03"
+      ],
+      "what": "関ヶ原の戦い後、伊達政宗が天然の断崖・青葉山に築いた居城。徳川家康への警戒を避けるため天守を設けず、豪華な本丸大広間を構えた。",
+      "imageUrl": ""
+    },
+    {
+      "id": "toho_03",
+      "name": "鶴ヶ城（若松城）",
+      "yomi": "つるがじょう",
+      "region": "北海道・東北",
+      "prefecture": "福島県",
+      "era": "幕末・維新",
+      "category": "城郭",
+      "year": 1868,
+      "lat": 37.4878,
+      "lng": 139.9297,
+      "highlights": "赤瓦の天守・戊辰戦争籠城の舞台・白虎隊ゆかり",
+      "figures": [
+        "蒲生氏郷",
+        "上杉景勝",
+        "土方歳三"
+      ],
+      "wikipediaTitle": "若松城",
+      "relatedIds": [
+        "toho_02",
+        "toho_04",
+        "kant_05"
+      ],
+      "what": "戦国期に蒲生氏郷が築き、幕末の戊辰戦争（会津戦争）では新政府軍の猛攻に約1ヶ月耐え抜いた難攻不落の名城。国内唯一の赤瓦天守を誇る。",
+      "imageUrl": ""
+    },
+    {
+      "id": "toho_04",
+      "name": "五稜郭跡",
+      "yomi": "ごりょうかくあと",
+      "region": "北海道・東北",
+      "prefecture": "北海道",
+      "era": "幕末・維新",
+      "category": "城郭",
+      "year": 1869,
+      "lat": 41.7969,
+      "lng": 140.7569,
+      "highlights": "星形城郭・箱館奉行所・戊辰戦争最後の舞台",
+      "figures": [
+        "土方歳三",
+        "榎本武揚"
+      ],
+      "wikipediaTitle": "五稜郭",
+      "relatedIds": [
+        "toho_03",
+        "kant_05"
+      ],
+      "what": "幕末に築かれた日本初の西洋式星形城郭。1868〜1869年の箱館戦争では榎本武揚や新選組・土方歳三らが立てこもり、戊辰戦争最後の舞台となった。",
+      "imageUrl": ""
+    },
+    {
+      "id": "toho_05",
+      "name": "弘前城",
+      "yomi": "ひろさきじょう",
+      "region": "北海道・東北",
+      "prefecture": "青森県",
+      "era": "江戸初期",
+      "category": "城郭",
+      "year": 1611,
+      "lat": 40.6075,
+      "lng": 140.4642,
+      "highlights": "現存12天守・三重櫓・津軽為信ゆかりの城",
+      "figures": [
+        "津軽為信",
+        "豊臣秀吉"
+      ],
+      "wikipediaTitle": "弘前城",
+      "relatedIds": [
+        "toho_02",
+        "toho_04"
+      ],
+      "what": "津軽統一を成し遂げた津軽為信が計画し、2代信枚が1611年に完成させた東北唯一の現存天守を持つ名城。",
+      "imageUrl": ""
+    }
+  ]
+}
